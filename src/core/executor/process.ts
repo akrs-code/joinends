@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { execa } from 'execa';
@@ -36,10 +37,21 @@ export async function findOnPath(bin: string, path: string, extensions: string):
 const missingOnWindows = async (bin: string): Promise<boolean> =>
   process.platform === 'win32' && !(await findOnPath(bin, process.env['PATH'] ?? '', process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD'));
 
+/** Some tools leave a helper running that keeps their output open. Stop listening soon after the tool itself has ended. */
+export function letGo(child: Pick<ChildProcess, 'once' | 'stdout' | 'stderr'>, wait = 5_000): void {
+  child.once('exit', () => {
+    const timer = setTimeout(() => {
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    }, wait);
+    child.stdout?.once('close', () => clearTimeout(timer));
+  });
+}
+
 /** The only place that starts a program. Arguments are always a list, never a shell string. */
 export async function runProcess(bin: string, args: string[], opts: RunOptions): Promise<RunResult> {
   if (await missingOnWindows(bin)) return { code: 1, output: '', missing: true, canceled: false };
-  const result = await execa(bin, args, {
+  const child = execa(bin, args, {
     cwd: opts.cwd,
     env: { ...opts.env },
     stdin: 'ignore', // a tool that still wants to prompt fails instead of hanging
@@ -49,6 +61,8 @@ export async function runProcess(bin: string, args: string[], opts: RunOptions):
     ...(opts.signal ? { cancelSignal: opts.signal } : {}),
     ...(opts.verbose ? { stdout: ['pipe', 'inherit'], stderr: ['pipe', 'inherit'] } : {}),
   });
+  letGo(child.nodeChildProcess);
+  const result = await child;
   const code = (result as { code?: string }).code;
   return {
     code: result.exitCode ?? 1,
