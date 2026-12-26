@@ -1,6 +1,11 @@
 # joinends
 
+[![npm version](https://img.shields.io/npm/v/joinends)](https://www.npmjs.com/package/joinends)
+[![Tests](https://github.com/akrs-code/joinends/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/akrs-code/joinends/actions/workflows/test.yml)
+
 Set up a project with any frontend and any backend, in one command.
+
+<img src=".github/media/choose-your-stack.png" width="560" alt="joinends init in a terminal. The project is named shop, the frontend is Next.js, and Laravel is selected in the list of backends: NestJS, Express, Laravel, Ruby on Rails, Django, FastAPI, Go, Spring Boot or none.">
 
 ```sh
 npx joinends init shop --frontend nextjs --backend laravel --db postgres
@@ -213,7 +218,9 @@ It warns you when an app uses a framework version joinends is not tested with, o
 - `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. Installed packages and database changes are not undone.
 - Undo data is kept in `~/.joinends/state`, outside your project. Set `JOINENDS_STATE_DIR` to move it.
 
-## Contributing
+## Questions and contributing
+
+Ask questions and show what you made in [Discussions](https://github.com/akrs-code/joinends/discussions).
 
 Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [in private](SECURITY.md).
 
