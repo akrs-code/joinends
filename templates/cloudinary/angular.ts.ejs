@@ -1,0 +1,8 @@
+import { Cloudinary } from '@cloudinary/url-gen';
+import { environment } from '../../environments/environment';
+
+/** Builds image and video addresses. Uploads that need the API secret belong in the backend. */
+export const cloudinary = new Cloudinary({
+  cloud: { cloudName: environment.cloudinaryCloudName },
+  url: { secure: true },
+});

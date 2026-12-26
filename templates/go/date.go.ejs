@@ -1,0 +1,38 @@
+package web
+
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+)
+
+// Date is a day without a time, written as "2026-01-31".
+type Date string
+
+// UnmarshalJSON accepts only days that exist.
+func (d *Date) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := json.Unmarshal(data, &text); err != nil {
+		return err
+	}
+	if _, err := time.Parse(time.DateOnly, text); err != nil {
+		return err
+	}
+	*d = Date(text)
+	return nil
+}
+
+// Scan reads a DATE column. Some drivers return a time, others return text.
+func (d *Date) Scan(value any) error {
+	switch v := value.(type) {
+	case time.Time:
+		*d = Date(v.Format(time.DateOnly))
+	case string:
+		*d = Date(v)
+	case []byte:
+		*d = Date(v)
+	default:
+		return fmt.Errorf("a date cannot be read from %T", value)
+	}
+	return nil
+}

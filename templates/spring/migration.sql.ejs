@@ -1,0 +1,11 @@
+<% const name = reserved ? column : table; -%>
+CREATE TABLE <%- name %> (
+<% if (store === 'postgres') { -%>
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+<% } else if (store === 'mysql') { -%>
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+<% } else { -%>
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+<% } -%>
+    <%- ddl %>
+);

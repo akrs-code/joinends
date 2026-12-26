@@ -1,0 +1,12 @@
+import * as Sentry from '@sentry/vue'
+import type { App } from 'vue'
+
+/** Call this right after createApp(). Without a DSN, it does nothing. */
+export function startSentry(app: App) {
+  Sentry.init({
+    app,
+    dsn: import.meta.env.VITE_SENTRY_DSN,
+    // Reports leave out who the user is and what they sent. See the "data collection" options to change that.
+    dataCollection: { userInfo: false, httpBodies: [] },
+  })
+}

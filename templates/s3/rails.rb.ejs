@@ -1,0 +1,25 @@
+# Files in S3, or in storage from another provider that speaks the same language.
+class S3Storage
+  def self.bucket = ENV.fetch("S3_BUCKET")
+
+  def self.client
+    @client ||= Aws::S3::Client.new(
+      region: ENV["AWS_REGION"].presence || "us-east-1",
+      # The newer checksums break links for uploads, and not every provider knows them.
+      request_checksum_calculation: "when_required",
+      response_checksum_validation: "when_required",
+      **(ENV["S3_ENDPOINT"].present? ? { endpoint: ENV["S3_ENDPOINT"], force_path_style: true } : {})
+    )
+  end
+
+  # A link that lets a browser upload one file with PUT. It works for 15 minutes.
+  def self.upload_url(key) = signed_url(:put_object, key)
+
+  # A link that shows one private file. It works for 15 minutes.
+  def self.download_url(key) = signed_url(:get_object, key)
+
+  def self.signed_url(action, key)
+    Aws::S3::Presigner.new(client: client).presigned_url(action, bucket: bucket, key: key, expires_in: 900)
+  end
+  private_class_method :signed_url
+end

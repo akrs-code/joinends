@@ -1,0 +1,23 @@
+import request from 'supertest';
+<% if (store === 'none') { -%>
+import { test } from 'vitest';
+import { app } from '<%= appFrom %>';
+
+test('/<%= route %> exists', async () => {
+  await request(app).get('/<%= route %>').expect(501);
+});
+<% } else { -%>
+import { test, vi } from 'vitest';
+import { app } from '<%= appFrom %>';
+
+// These checks need no database.
+vi.mock('<%= dbFrom %>', () => ({ <%- store === 'mongo' ? 'connectDatabase: async () => {}' : 'db: {}' %> }));
+
+test('<%= required ? `a new ${words} needs its fields` : `a new ${words} must be an object` %>', async () => {
+  await request(app).post('/<%= route %>').send(<%- required ? '{}' : '[]' %>).expect(422);
+});
+
+test('an impossible id gives 404', async () => {
+  await request(app).get('/<%= route %>/none').expect(404);
+});
+<% } -%>

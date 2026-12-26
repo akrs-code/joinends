@@ -1,0 +1,39 @@
+// Package database opens the connection to the database.
+package database
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/x/mongo/driver/connstring"
+)
+
+// Open connects to the database in MONGODB_URI. The address ends with the name of the database.
+func Open() (*mongo.Database, error) {
+	uri := os.Getenv("MONGODB_URI")
+	if uri == "" {
+		return nil, errors.New("MONGODB_URI is not set; copy it from .env.example to .env")
+	}
+	parsed, err := connstring.ParseAndValidate(uri)
+	if err != nil {
+		return nil, err
+	}
+	if parsed.Database == "" {
+		return nil, errors.New("MONGODB_URI must end with the name of a database, such as /app")
+	}
+	client, err := mongo.Connect(options.Client().ApplyURI(uri))
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := client.Ping(ctx, nil); err != nil {
+		return nil, fmt.Errorf("the database does not answer: %w", err)
+	}
+	return client.Database(parsed.Database), nil
+}

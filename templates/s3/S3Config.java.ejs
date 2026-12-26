@@ -1,0 +1,63 @@
+package <%= pkg %>.integrations.s3;
+
+import java.net.URI;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+
+/** Connects to S3 with the settings in .env. */
+@Configuration
+class S3Config {
+
+	private final Region region;
+
+	private final AwsCredentialsProvider credentials;
+
+	private final URI endpoint;
+
+	S3Config(@Value("${AWS_REGION:}") String region, @Value("${AWS_ACCESS_KEY_ID:}") String key,
+			@Value("${AWS_SECRET_ACCESS_KEY:}") String secret, @Value("${S3_ENDPOINT:}") String endpoint) {
+		this.region = Region.of(StringUtils.hasText(region) ? region : "us-east-1");
+		// Without keys, the SDK looks for the ones that a server on AWS gets by itself.
+		this.credentials = StringUtils.hasText(key) && StringUtils.hasText(secret)
+				? StaticCredentialsProvider.create(AwsBasicCredentials.create(key, secret))
+				: DefaultCredentialsProvider.builder().build();
+		// Only for storage from another provider that speaks the same language as S3.
+		this.endpoint = StringUtils.hasText(endpoint) ? URI.create(endpoint) : null;
+	}
+
+	@Bean
+	S3Client s3Client() {
+		// The newer checksums break links for uploads, and not every provider knows them.
+		return S3Client.builder()
+			.region(this.region)
+			.credentialsProvider(this.credentials)
+			.endpointOverride(this.endpoint)
+			.forcePathStyle(this.endpoint != null)
+			.requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+			.responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
+			.build();
+	}
+
+	@Bean
+	S3Presigner s3Presigner(S3Client client) {
+		return S3Presigner.builder()
+			.region(this.region)
+			.credentialsProvider(this.credentials)
+			.endpointOverride(this.endpoint)
+			.s3Client(client)
+			.build();
+	}
+
+}

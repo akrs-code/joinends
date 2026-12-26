@@ -1,0 +1,7 @@
+import { integer, pgTable, varchar } from 'drizzle-orm/pg-core';
+
+// Example table. Replace it with your own.
+export const examples = pgTable('examples', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar({ length: 255 }).notNull(),
+});

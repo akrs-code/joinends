@@ -1,0 +1,47 @@
+import os
+
+import boto3
+<% if (app.framework === "django") { -%>
+import environ
+from botocore.config import Config
+from django.conf import settings
+<% } else { -%>
+from botocore.config import Config
+from dotenv import load_dotenv
+<% } -%>
+
+<% if (app.framework === "django") { -%>
+environ.Env.read_env(settings.BASE_DIR / ".env")
+<% } else { -%>
+load_dotenv()
+<% } -%>
+
+bucket = os.environ.get("S3_BUCKET", "")
+endpoint = os.environ.get("S3_ENDPOINT") or None
+
+s3 = boto3.client(
+    "s3",
+    region_name=os.environ.get("AWS_REGION") or "us-east-1",
+    # Without keys, the SDK looks for the ones that a server on AWS gets by itself.
+    aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID") or None,
+    aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY") or None,
+    # Only for storage from another provider that speaks the same language as S3.
+    endpoint_url=endpoint,
+    config=Config(
+        signature_version="s3v4",
+        s3={"addressing_style": "path" if endpoint else "virtual"},
+        # The newer checksums break links for uploads, and not every provider knows them.
+        request_checksum_calculation="when_required",
+        response_checksum_validation="when_required",
+    ),
+)
+
+
+def upload_url(key: str) -> str:
+    """A link that lets a browser upload one file with PUT. It works for 15 minutes."""
+    return s3.generate_presigned_url("put_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=900)
+
+
+def download_url(key: str) -> str:
+    """A link that shows one private file. It works for 15 minutes."""
+    return s3.generate_presigned_url("get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=900)

@@ -1,0 +1,20 @@
+package <%= pkg %>.integrations.cloudinary;
+
+import java.util.Map;
+
+import com.cloudinary.Cloudinary;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** Connects to Cloudinary with the keys in .env. */
+@Configuration
+class CloudinaryConfig {
+
+	@Bean
+	Cloudinary cloudinary(@Value("${CLOUDINARY_CLOUD_NAME:}") String name, @Value("${CLOUDINARY_API_KEY:}") String key,
+			@Value("${CLOUDINARY_API_SECRET:}") String secret) {
+		return new Cloudinary(Map.of("cloud_name", name, "api_key", key, "api_secret", secret, "secure", true));
+	}
+
+}

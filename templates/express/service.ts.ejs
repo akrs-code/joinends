@@ -1,0 +1,95 @@
+<% if (store === 'mongo') { -%>
+import { z } from 'zod';
+import { connectDatabase } from '<%= dbFrom %>';
+import { <%= cls %> } from '<%= modelFrom %>';
+
+export const <%= camel %>Id = z.string().regex(/^[0-9a-f]{24}$/i);
+export const <%= camel %>Input = z.object({
+<% for (const line of zod) { -%>
+  <%- line %>
+<% } -%>
+});
+export type <%= cls %>Input = z.infer<typeof <%= camel %>Input>;
+
+export async function list<%= many %>(offset: number, limit: number) {
+  await connectDatabase();
+  return <%= cls %>.find().sort('_id').skip(offset).limit(limit);
+}
+
+export async function find<%= cls %>(id: string) {
+  await connectDatabase();
+  return <%= cls %>.findById(id);
+}
+
+export async function create<%= cls %>(input: <%= cls %>Input) {
+  await connectDatabase();
+  return <%= cls %>.create(input);
+}
+
+export async function update<%= cls %>(id: string, input: <%= cls %>Input) {
+  await connectDatabase();
+  return <%= cls %>.findByIdAndUpdate(id, { $set: input }, { returnDocument: 'after', runValidators: true });
+}
+
+/** Returns false when there was nothing to remove. */
+export async function remove<%= cls %>(id: string) {
+  await connectDatabase();
+  return (await <%= cls %>.findByIdAndDelete(id)) !== null;
+}
+<% } else { -%>
+import { asc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '<%= dbFrom %>';
+import { <%= table %> } from '<%= modelFrom %>';
+
+export const <%= camel %>Id = z.coerce.number().int().positive().max(2_147_483_647);
+export const <%= camel %>Input = z.object({
+<% for (const line of zod) { -%>
+  <%- line %>
+<% } -%>
+});
+export type <%= cls %>Input = z.infer<typeof <%= camel %>Input>;
+
+export async function list<%= many %>(offset: number, limit: number) {
+  return db.select().from(<%= table %>).orderBy(asc(<%= table %>.id)).offset(offset).limit(limit);
+}
+
+export async function find<%= cls %>(id: number) {
+  const [found] = await db.select().from(<%= table %>).where(eq(<%= table %>.id, id));
+  return found;
+}
+
+<% if (store === 'mysql') { -%>
+export async function create<%= cls %>(input: <%= cls %>Input) {
+  const [created] = await db.insert(<%= table %>).values(input).$returningId();
+  return created && find<%= cls %>(created.id);
+}
+
+export async function update<%= cls %>(id: number, input: <%= cls %>Input) {
+  await db.update(<%= table %>).set(input).where(eq(<%= table %>.id, id));
+  return find<%= cls %>(id);
+}
+
+/** Returns false when there was nothing to remove. */
+export async function remove<%= cls %>(id: number) {
+  const [result] = await db.delete(<%= table %>).where(eq(<%= table %>.id, id));
+  return result.affectedRows > 0;
+}
+<% } else { -%>
+export async function create<%= cls %>(input: <%= cls %>Input) {
+  const [created] = await db.insert(<%= table %>).values(input).returning();
+  return created;
+}
+
+export async function update<%= cls %>(id: number, input: <%= cls %>Input) {
+  const [updated] = await db.update(<%= table %>).set(input).where(eq(<%= table %>.id, id)).returning();
+  return updated;
+}
+
+/** Returns false when there was nothing to remove. */
+export async function remove<%= cls %>(id: number) {
+  const removed = await db.delete(<%= table %>).where(eq(<%= table %>.id, id)).returning({ id: <%= table %>.id });
+  return removed.length > 0;
+}
+<% } -%>
+<% } -%>

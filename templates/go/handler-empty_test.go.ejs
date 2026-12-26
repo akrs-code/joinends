@@ -1,0 +1,17 @@
+package <%= pkg %>
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestRoutesExist(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux)
+	answer := httptest.NewRecorder()
+	mux.ServeHTTP(answer, httptest.NewRequest(http.MethodGet, "/<%= route %>", nil))
+	if answer.Code != http.StatusNotImplemented {
+		t.Errorf("got %d, want %d", answer.Code, http.StatusNotImplemented)
+	}
+}

@@ -1,0 +1,7 @@
+Resend.api_key = ENV["RESEND_API_KEY"]
+
+# Without a key, emails go where the files in config/environments say.
+if ENV["RESEND_API_KEY"].present? && !Rails.env.test?
+  Rails.application.config.action_mailer.delivery_method = :resend
+  Rails.application.config.action_mailer.default_options = { from: ENV.fetch("EMAIL_FROM") }
+end

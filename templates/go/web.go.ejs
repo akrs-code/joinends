@@ -1,0 +1,73 @@
+// Package web has small helpers for JSON APIs.
+package web
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
+)
+
+// JSON sends a value with the given status.
+func JSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		log.Printf("sending an answer: %v", err)
+	}
+}
+
+// Error sends {"error": message} with the given status.
+func Error(w http.ResponseWriter, status int, message string) {
+	JSON(w, status, map[string]string{"error": message})
+}
+
+// Fail logs an unexpected error and answers without its details.
+func Fail(w http.ResponseWriter, r *http.Request, err error) {
+	log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+	Error(w, http.StatusInternalServerError, "Something went wrong")
+}
+
+// Decode reads the JSON body of a request, up to 1 MB. When that fails, it answers and returns false.
+func Decode(w http.ResponseWriter, r *http.Request, into any) bool {
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(into)
+	var wrongType *json.UnmarshalTypeError
+	var badSyntax *json.SyntaxError
+	var tooLarge *http.MaxBytesError
+	switch {
+	case err == nil:
+		return true
+	case errors.As(err, &wrongType) && wrongType.Field != "":
+		Error(w, http.StatusUnprocessableEntity, wrongType.Field+" has the wrong type")
+	case errors.As(err, &tooLarge):
+		Error(w, http.StatusRequestEntityTooLarge, "The body is too large")
+	case errors.As(err, &badSyntax), errors.As(err, &wrongType), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		Error(w, http.StatusBadRequest, "The body is not a valid JSON object")
+	default:
+		Error(w, http.StatusUnprocessableEntity, "A date or time in the body is not valid")
+	}
+	return false
+}
+
+// Page reads ?offset= and ?limit=. When they are not usable, it answers and returns false.
+func Page(w http.ResponseWriter, r *http.Request) (offset, limit int, ok bool) {
+	number := func(name string, fallback, low, high int) int {
+		text := r.URL.Query().Get(name)
+		if text == "" {
+			return fallback
+		}
+		value, err := strconv.Atoi(text)
+		if err != nil || value < low || value > high {
+			return -1
+		}
+		return value
+	}
+	offset, limit = number("offset", 0, 0, 1<<30), number("limit", 100, 1, 100)
+	if offset < 0 || limit < 0 {
+		Error(w, http.StatusUnprocessableEntity, "offset must be 0 or more, and limit from 1 to 100")
+		return 0, 0, false
+	}
+	return offset, limit, true
+}

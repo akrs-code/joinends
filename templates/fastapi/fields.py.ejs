@@ -1,0 +1,25 @@
+<% if (dates) { -%>
+import datetime as dt
+<% if (datetime || store !== 'sql') { -%>
+from typing import Annotated
+<% } -%>
+
+<% } -%>
+from pydantic import <%= pydanticImports %>
+<% if (day && store !== 'sql') { -%>
+
+# MongoDB has no type for a day without a time, so it is kept as text.
+Day = Annotated[dt.date, PlainSerializer(dt.date.isoformat, return_type=str)]
+<% } -%>
+<% if (datetime) { -%>
+
+
+def as_utc(value: dt.datetime) -> dt.datetime:
+    """Some databases keep no time zone, so every time is kept in UTC."""
+    return value.replace(tzinfo=dt.UTC) if value.tzinfo is None else value.astimezone(dt.UTC)
+
+
+UtcDateTime = Annotated[dt.datetime, AfterValidator(as_utc)]
+<% } -%>
+
+

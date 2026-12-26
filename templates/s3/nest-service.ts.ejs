@@ -1,0 +1,37 @@
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+@Injectable()
+export class S3Service {
+  readonly bucket: string;
+  readonly client: S3Client;
+
+  constructor(config: ConfigService) {
+    const accessKeyId = config.get<string>('AWS_ACCESS_KEY_ID');
+    const secretAccessKey = config.get<string>('AWS_SECRET_ACCESS_KEY');
+    const endpoint = config.get<string>('S3_ENDPOINT');
+    this.bucket = config.get<string>('S3_BUCKET') ?? '';
+    this.client = new S3Client({
+      region: config.get<string>('AWS_REGION') || 'us-east-1',
+      // Only for storage from another provider that speaks the same language as S3.
+      ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+      // Without keys, the SDK looks for the ones that a server on AWS gets by itself.
+      ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
+      // The newer checksums break links for uploads, and not every provider knows them.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+    });
+  }
+
+  /** A link that lets a browser upload one file with PUT. It works for 15 minutes. */
+  uploadUrl(key: string): Promise<string> {
+    return getSignedUrl(this.client, new PutObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: 900 });
+  }
+
+  /** A link that shows one private file. It works for 15 minutes. */
+  downloadUrl(key: string): Promise<string> {
+    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: 900 });
+  }
+}

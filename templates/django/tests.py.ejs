@@ -1,0 +1,14 @@
+class <%= model %>ApiTests(TestCase):
+    def test_create_and_list(self):
+        created = self.client.post("/<%= route %>/", <%- body %>, content_type="application/json")
+        self.assertEqual(created.status_code, 201)
+
+        listed = self.client.get("/<%= route %>/")
+        self.assertEqual([row["<%= checked.key %>"] for row in listed.json()], [<%- checked.value %>])
+        self.assertEqual(<%= model %>.objects.count(), 1)
+<% if (required) { -%>
+
+    def test_fields_are_required(self):
+        response = self.client.post("/<%= route %>/", {}, content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+<% } -%>

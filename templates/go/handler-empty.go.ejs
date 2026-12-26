@@ -1,0 +1,20 @@
+package <%= pkg %>
+
+import (
+	"net/http"
+
+	"<%= module %>/internal/web"
+)
+
+// Register adds the routes of this package.
+func Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /<%= route %>", notWritten)
+	mux.HandleFunc("POST /<%= route %>", notWritten)
+	mux.HandleFunc("GET /<%= route %>/{id}", notWritten)
+	mux.HandleFunc("PUT /<%= route %>/{id}", notWritten)
+	mux.HandleFunc("DELETE /<%= route %>/{id}", notWritten)
+}
+
+func notWritten(w http.ResponseWriter, _ *http.Request) {
+	web.Error(w, http.StatusNotImplemented, "Not written yet")
+}

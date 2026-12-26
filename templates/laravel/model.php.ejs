@@ -1,0 +1,41 @@
+<?php
+
+namespace <%= modelSpace %>;
+
+<% if (times.length > 0) { -%>
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+<% } -%>
+<% if (!mongo) { -%>
+use Illuminate\Database\Eloquent\Model;
+<% } else { -%>
+use MongoDB\Laravel\Eloquent\Model;
+<% } -%>
+
+class <%= cls %> extends Model
+{
+    /** Fields that a request may fill in. */
+    protected $fillable = [<%- keys %>];
+<% if (casts.length > 0) { -%>
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+<% for (const line of casts) { -%>
+            <%- line %>
+<% } -%>
+        ];
+    }
+<% } -%>
+<% for (const name of times) { -%>
+
+    /** Laravel would drop the time zone, so the time is converted first. */
+    protected function <%= name %>(): Attribute
+    {
+        return Attribute::set(fn ($value) => $value === null ? null : Carbon::parse($value)->setTimezone(config('app.timezone')));
+    }
+<% } -%>
+}

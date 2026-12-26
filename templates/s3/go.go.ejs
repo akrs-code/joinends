@@ -1,0 +1,62 @@
+// Package storage keeps files in S3, or in storage from another provider that speaks the same language.
+package storage
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"os"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+)
+
+const linkLifetime = 15 * time.Minute
+
+// Storage is one bucket.
+type Storage struct {
+	Client *s3.Client
+	Bucket string
+}
+
+// New connects with the settings in .env. Create one when the app starts and share it.
+func New(ctx context.Context) (*Storage, error) {
+	bucket := os.Getenv("S3_BUCKET")
+	if bucket == "" {
+		return nil, errors.New("S3_BUCKET is not set; copy it from .env.example to .env")
+	}
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(cmp.Or(os.Getenv("AWS_REGION"), "us-east-1")))
+	if err != nil {
+		return nil, err
+	}
+	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		if endpoint := os.Getenv("S3_ENDPOINT"); endpoint != "" {
+			o.BaseEndpoint = aws.String(endpoint)
+			o.UsePathStyle = true
+		}
+		// The newer checksums break links for uploads, and not every provider knows them.
+		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
+	})
+	return &Storage{Client: client, Bucket: bucket}, nil
+}
+
+// UploadURL returns a link that lets a browser upload one file with PUT. It works for 15 minutes.
+func (s *Storage) UploadURL(ctx context.Context, key string) (string, error) {
+	request, err := s3.NewPresignClient(s.Client).PresignPutObject(ctx, &s3.PutObjectInput{Bucket: &s.Bucket, Key: &key}, s3.WithPresignExpires(linkLifetime))
+	if err != nil {
+		return "", err
+	}
+	return request.URL, nil
+}
+
+// DownloadURL returns a link that shows one private file. It works for 15 minutes.
+func (s *Storage) DownloadURL(ctx context.Context, key string) (string, error) {
+	request, err := s3.NewPresignClient(s.Client).PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &s.Bucket, Key: &key}, s3.WithPresignExpires(linkLifetime))
+	if err != nil {
+		return "", err
+	}
+	return request.URL, nil
+}

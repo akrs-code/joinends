@@ -1,0 +1,48 @@
+package <%= pkg %>;
+
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/<%= route %>")
+public class <%= cls %>Controller {
+
+	@GetMapping
+	public void list() {
+		throw notWritten();
+	}
+
+	@PostMapping
+	public void create(@Valid @RequestBody <%= cls %>Input input) {
+		throw notWritten();
+	}
+
+	@GetMapping("/{id}")
+	public void read(@PathVariable String id) {
+		throw notWritten();
+	}
+
+	@PutMapping("/{id}")
+	public void update(@PathVariable String id, @Valid @RequestBody <%= cls %>Input input) {
+		throw notWritten();
+	}
+
+	@DeleteMapping("/{id}")
+	public void remove(@PathVariable String id) {
+		throw notWritten();
+	}
+
+	private static ResponseStatusException notWritten() {
+		return new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Not written yet");
+	}
+
+}

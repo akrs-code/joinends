@@ -1,0 +1,27 @@
+<?php
+
+namespace <%= requestSpace %>;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+
+class <%= action %><%= cls %>Request extends FormRequest
+{
+    /** Everyone may do this. Add your own check here once the app has users. */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+<% for (const line of action === 'Store' ? storeRules : updateRules) { -%>
+            <%- line %>
+<% } -%>
+        ];
+    }
+}

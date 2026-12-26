@@ -1,0 +1,13 @@
+<%- fieldTypes -%>
+class <%= cls %>Input(BaseModel):
+<% for (const line of pydantic) { -%>
+    <%- line %>
+<% } -%>
+
+
+class <%= cls %>Output(<%= cls %>Input):
+<% if (store === 'sql') { -%>
+    model_config = ConfigDict(from_attributes=True)
+
+<% } -%>
+    id: <%= store === 'sql' ? 'int' : 'str' %>

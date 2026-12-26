@@ -1,0 +1,70 @@
+<% const id = store === 'mongo' ? 'String' : 'Long'; -%>
+package <%= pkg %>;
+
+import java.util.List;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/<%= route %>")
+public class <%= cls %>Controller {
+
+	private final <%= cls %>Repository repository;
+
+	public <%= cls %>Controller(<%= cls %>Repository repository) {
+		this.repository = repository;
+	}
+
+	@GetMapping
+	public List<<%= cls %>> list(@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "100") @Min(1) @Max(100) int size) {
+		return repository.findAll(PageRequest.of(page, size, Sort.by("id"))).getContent();
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	public <%= cls %> create(@Valid @RequestBody <%= cls %>Input input) {
+		return save(new <%= cls %>(), input);
+	}
+
+	@GetMapping("/{id}")
+	public <%= cls %> read(@PathVariable <%= id %> id) {
+		return repository.findById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "<%= cls %> not found"));
+	}
+
+	@PutMapping("/{id}")
+	public <%= cls %> update(@PathVariable <%= id %> id, @Valid @RequestBody <%= cls %>Input input) {
+		return save(read(id), input);
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void remove(@PathVariable <%= id %> id) {
+		repository.delete(read(id));
+	}
+
+	private <%= cls %> save(<%= cls %> <%= item %>, <%= cls %>Input input) {
+<% for (const setter of setters) { -%>
+		<%= item %><%- setter %>;
+<% } -%>
+		return repository.save(<%= item %>);
+	}
+
+}

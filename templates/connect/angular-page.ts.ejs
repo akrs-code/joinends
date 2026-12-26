@@ -1,0 +1,29 @@
+import { Component, OnInit, signal } from '@angular/core';
+import { api } from '../lib/<%= helper %>';
+
+/** Shows that the browser can reach the backend. Delete this file and its route when you no longer need them. */
+@Component({
+  selector: 'app-connection-check',
+  template: `<main>{{ message() }}</main>`,
+  // Covers the welcome page, which a new Angular app shows on every address.
+  styles: `
+    main {
+      position: fixed;
+      inset: 0;
+      padding: 2rem;
+      background: white;
+    }
+  `,
+})
+export class ConnectionCheck implements OnInit {
+  protected readonly message = signal('Calling the backend...');
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const result = await api<{ status: string }>('/connection-check');
+      this.message.set(`The backend answered: ${result.status}`);
+    } catch (error) {
+      this.message.set(`No answer from the backend: ${(error as Error).message}`);
+    }
+  }
+}

@@ -1,0 +1,18 @@
+// Package cloudinary connects to Cloudinary with the keys in .env.
+package cloudinary
+
+import (
+	"errors"
+	"os"
+
+	sdk "github.com/cloudinary/cloudinary-go/v2"
+)
+
+// New returns a client. Create one when the app starts and share it.
+func New() (*sdk.Cloudinary, error) {
+	name, key, secret := os.Getenv("CLOUDINARY_CLOUD_NAME"), os.Getenv("CLOUDINARY_API_KEY"), os.Getenv("CLOUDINARY_API_SECRET")
+	if name == "" || key == "" || secret == "" {
+		return nil, errors.New("the CLOUDINARY_ keys are not set; copy them from .env.example to .env")
+	}
+	return sdk.NewFromParams(name, key, secret)
+}

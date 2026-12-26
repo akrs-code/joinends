@@ -1,0 +1,23 @@
+<% if (store === 'mongo') { -%>
+import { model, Schema, type InferSchemaType } from 'mongoose';
+
+const <%= camel %>Schema = new Schema(
+  {
+<% for (const line of mongoose) { -%>
+    <%- line %>
+<% } -%>
+  },
+  // Answers use "id" instead of MongoDB's "_id".
+  { timestamps: true, toJSON: { versionKey: false, transform: (_doc, { _id, ...rest }) => ({ id: _id, ...rest }) } },
+);
+
+export type <%= cls %> = InferSchemaType<typeof <%= camel %>Schema>;
+export const <%= cls %> = model('<%= cls %>', <%= camel %>Schema);
+<% } else { -%>
+export interface <%= cls %> {
+  id: number;
+<% for (const line of ts) { -%>
+  <%- line %>
+<% } -%>
+}
+<% } -%>

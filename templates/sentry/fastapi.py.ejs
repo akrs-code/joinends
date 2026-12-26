@@ -1,0 +1,15 @@
+import os
+
+import sentry_sdk
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def start_sentry() -> None:
+    """Call this before FastAPI(). Without a DSN, it does nothing."""
+    sentry_sdk.init(
+        dsn=os.environ.get("SENTRY_DSN"),
+        # Reports leave out who the user is and what they sent.
+        data_collection={"user_info": False, "http_bodies": []},
+    )

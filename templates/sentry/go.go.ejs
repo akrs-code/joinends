@@ -1,0 +1,35 @@
+// Package sentry reports errors to Sentry. Without a SENTRY_DSN, it does nothing.
+package sentry
+
+import (
+	"net/http"
+	"os"
+	"time"
+
+	sdk "github.com/getsentry/sentry-go"
+	sentryhttp "github.com/getsentry/sentry-go/http"
+)
+
+// Start connects to Sentry. Call the function it returns when the app stops, so that the last reports are sent.
+func Start() (stop func(), err error) {
+	err = sdk.Init(sdk.ClientOptions{
+		Dsn: os.Getenv("SENTRY_DSN"),
+		// Reports leave out who the user is and what they sent.
+		DataCollection: &sdk.DataCollection{UserInfo: sdk.Set(false), HTTPBodies: []sdk.BodyType{}},
+	})
+	return func() { sdk.Flush(2 * time.Second) }, err
+}
+
+// Handler reports every panic in the handlers inside it.
+func Handler(next http.Handler) http.Handler {
+	return sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle(next)
+}
+
+// Capture reports an error that happened during a request.
+func Capture(r *http.Request, err error) {
+	hub := sdk.GetHubFromContext(r.Context())
+	if hub == nil {
+		hub = sdk.CurrentHub()
+	}
+	hub.CaptureException(err)
+}

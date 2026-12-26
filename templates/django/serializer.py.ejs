@@ -1,0 +1,10 @@
+class <%= model %>Serializer(serializers.ModelSerializer):
+<% if (mongodb) { -%>
+    # Django REST framework expects numeric ids. MongoDB ids are text.
+    id = serializers.CharField(read_only=True)
+
+<% } -%>
+    class Meta:
+        model = <%= model %>
+        fields = ["id", <%- keys %>, "created_at"]
+        read_only_fields = ["id", "created_at"]

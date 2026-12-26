@@ -1,0 +1,23 @@
+import { DataSource } from 'typeorm';
+
+// The TypeORM command line reads this file to create and run migrations.
+try {
+  process.loadEnvFile();
+} catch {
+  // Without a .env file, the variables must already be set.
+}
+
+export default new DataSource({
+  type: '<%= dialect %>',
+<% if (dialect === 'better-sqlite3') { -%>
+  database: process.env.DATABASE_FILE ?? '',
+<% } else { -%>
+  url: process.env.DATABASE_URL ?? '',
+<% if (dialect === 'mysql') { -%>
+  // TypeORM itself ignores the settings after the "?" in the address.
+  extra: Object.fromEntries(new URL(process.env.DATABASE_URL ?? 'mysql:').searchParams),
+<% } -%>
+<% } -%>
+  entities: ['dist/**/*.entity.js'],
+  migrations: ['dist/database/migrations/*.js'],
+});

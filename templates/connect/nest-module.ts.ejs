@@ -1,0 +1,5 @@
+import { Module } from '@nestjs/common';
+import { ConnectionCheckController } from './connection-check.controller<%= ext %>';
+
+@Module({ controllers: [ConnectionCheckController] })
+export class ConnectionCheckModule {}

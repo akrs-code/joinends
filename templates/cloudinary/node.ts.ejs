@@ -1,0 +1,11 @@
+import { v2 as cloudinary } from 'cloudinary';
+<%- envImport('CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'CLOUDINARY_CLOUD_NAME') -%>
+
+cloudinary.config({
+  cloud_name: <%- serverEnv %>CLOUDINARY_CLOUD_NAME,
+  api_key: <%- serverEnv %>CLOUDINARY_API_KEY,
+  api_secret: <%- serverEnv %>CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+export { cloudinary };

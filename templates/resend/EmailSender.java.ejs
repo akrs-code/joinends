@@ -1,0 +1,31 @@
+package <%= pkg %>.integrations.resend;
+
+import com.resend.Resend;
+import com.resend.core.exception.ResendException;
+import com.resend.services.emails.model.CreateEmailOptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+
+/** Sends emails with Resend, from the address in EMAIL_FROM. */
+@Service
+public class EmailSender {
+
+	private final String key;
+
+	private final String from;
+
+	EmailSender(@Value("${RESEND_API_KEY:}") String key, @Value("${EMAIL_FROM:}") String from) {
+		this.key = key;
+		this.from = from;
+	}
+
+	/** Sends one email and returns its id. */
+	public String send(String to, String subject, String html) throws ResendException {
+		Assert.state(!this.key.isBlank() && !this.from.isBlank(),
+				"RESEND_API_KEY and EMAIL_FROM are not set. Copy them from .env.example to .env.");
+		CreateEmailOptions email = CreateEmailOptions.builder().from(this.from).to(to).subject(subject).html(html).build();
+		return new Resend(this.key).emails().send(email).getId();
+	}
+
+}

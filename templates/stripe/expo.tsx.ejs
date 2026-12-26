@@ -1,0 +1,7 @@
+import { StripeProvider } from '@stripe/stripe-react-native';
+import type { ReactElement } from 'react';
+
+/** Put this around the screens that take payments. The secret key belongs in the backend. */
+export function PaymentsProvider({ children }: { children: ReactElement | ReactElement[] }) {
+  return <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''}>{children}</StripeProvider>;
+}

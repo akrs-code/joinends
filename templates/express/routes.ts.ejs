@@ -1,0 +1,64 @@
+<% if (store === 'none') { -%>
+import { Router, type RequestHandler } from 'express';
+
+export const <%= router %> = Router();
+
+const notWritten: RequestHandler = (_req, res) => {
+  res.status(501).json({ error: 'Not written yet' });
+};
+
+<%= router %>.get('/', notWritten);
+<%= router %>.post('/', notWritten);
+<%= router %>.get('/:id', notWritten);
+<%= router %>.put('/:id', notWritten);
+<%= router %>.delete('/:id', notWritten);
+<% } else { -%>
+import { Router } from 'express';
+import { z } from 'zod';
+import { create<%= cls %>, find<%= cls %>, <%= camel %>Id, <%= camel %>Input, list<%= many %>, remove<%= cls %>, update<%= cls %> } from '<%= serviceFrom %>';
+
+export const <%= router %> = Router();
+
+const page = z.object({
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+});
+const problems = (error: z.ZodError) => ({ errors: z.treeifyError(error) });
+const missing = { error: '<%= cls %> not found' };
+
+<%= router %>.get('/', async (req, res) => {
+  const query = page.safeParse(req.query);
+  if (!query.success) return void res.status(422).json(problems(query.error));
+  res.json(await list<%= many %>(query.data.offset, query.data.limit));
+});
+
+<%= router %>.post('/', async (req, res) => {
+  const input = <%= camel %>Input.safeParse(req.body);
+  if (!input.success) return void res.status(422).json(problems(input.error));
+  res.status(201).json(await create<%= cls %>(input.data));
+});
+
+<%= router %>.get('/:id', async (req, res) => {
+  const id = <%= camel %>Id.safeParse(req.params.id);
+  const found = id.success ? await find<%= cls %>(id.data) : undefined;
+  if (!found) return void res.status(404).json(missing);
+  res.json(found);
+});
+
+<%= router %>.put('/:id', async (req, res) => {
+  const id = <%= camel %>Id.safeParse(req.params.id);
+  if (!id.success) return void res.status(404).json(missing);
+  const input = <%= camel %>Input.safeParse(req.body);
+  if (!input.success) return void res.status(422).json(problems(input.error));
+  const updated = await update<%= cls %>(id.data, input.data);
+  if (!updated) return void res.status(404).json(missing);
+  res.json(updated);
+});
+
+<%= router %>.delete('/:id', async (req, res) => {
+  const id = <%= camel %>Id.safeParse(req.params.id);
+  const removed = id.success && (await remove<%= cls %>(id.data));
+  if (!removed) return void res.status(404).json(missing);
+  res.status(204).end();
+});
+<% } -%>

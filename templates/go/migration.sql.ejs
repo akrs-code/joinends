@@ -1,0 +1,14 @@
+-- +goose Up
+CREATE TABLE <%- quoted %> (
+<% if (store === 'postgres') { -%>
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+<% } else if (store === 'mysql') { -%>
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+<% } else { -%>
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+<% } -%>
+    <%- ddl.join(',\n    ') %>
+);
+
+-- +goose Down
+DROP TABLE <%- quoted %>;

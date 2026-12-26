@@ -1,0 +1,30 @@
+<% if (orm === 'mongoose') { -%>
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { HydratedDocument } from 'mongoose';
+
+// Answers use "id" instead of MongoDB's "_id".
+@Schema({ timestamps: true, toJSON: { versionKey: false, transform: (_doc, { _id, ...rest }) => ({ id: _id, ...rest }) } })
+export class <%= cls %> {
+<%- fields.map((f) => `  @Prop(${f.prop})\n  ${f.key}: ${f.ts};\n`).join('\n') -%>
+}
+
+export type <%= cls %>Document = HydratedDocument<<%= cls %>>;
+export const <%= cls %>Schema = SchemaFactory.createForClass(<%= cls %>);
+<% } else if (orm === 'typeorm') { -%>
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+
+@Entity('<%= table %>')
+export class <%= cls %> {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+<%- fields.map((f) => `  @Column(${f.column})\n  ${f.key}: ${f.ts};\n`).join('\n') -%>
+}
+<% } else { -%>
+export class <%= cls %> {
+  id: number;
+<% for (const f of fields) { -%>
+  <%- f.key %>: <%- f.ts %>;
+<% } -%>
+}
+<% } -%>

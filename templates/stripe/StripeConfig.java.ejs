@@ -1,0 +1,22 @@
+package <%= pkg %>.integrations.stripe;
+
+import com.stripe.StripeClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.util.Assert;
+
+/** Connects to Stripe with the key in .env. */
+@Configuration
+class StripeConfig {
+
+	// Created on first use, so the app also starts without a key.
+	@Bean
+	@Lazy
+	StripeClient stripeClient(@Value("${STRIPE_SECRET_KEY:}") String key) {
+		Assert.hasText(key, "STRIPE_SECRET_KEY is not set. Copy it from .env.example to .env.");
+		return new StripeClient(key);
+	}
+
+}

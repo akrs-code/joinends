@@ -1,0 +1,13 @@
+package <%= pkg %>;
+
+<% if (store === 'mongo') { -%>
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+public interface <%= cls %>Repository extends MongoRepository<<%= cls %>, String> {
+}
+<% } else { -%>
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface <%= cls %>Repository extends JpaRepository<<%= cls %>, Long> {
+}
+<% } -%>

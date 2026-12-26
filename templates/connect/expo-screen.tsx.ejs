@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { api } from '<%= up %>lib/<%= helper %>';
+
+/** Shows that the app can reach the backend. Delete this file when you no longer need it. */
+export default function ConnectionCheck() {
+  const [message, setMessage] = useState('Calling the backend...');
+
+  useEffect(() => {
+    api<{ status: string }>('/connection-check')
+      .then((result) => setMessage(`The backend answered: ${result.status}`))
+      .catch((error: Error) => setMessage(`No answer from the backend: ${error.message}`));
+  }, []);
+
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: 'white' }}>
+      <Text>{message}</Text>
+    </View>
+  );
+}

@@ -1,0 +1,16 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Stripe from 'stripe';
+
+@Injectable()
+export class StripeService {
+  private stripe?: Stripe;
+
+  constructor(private readonly config: ConfigService) {}
+
+  /** Created on first use, so the app also starts without a key. */
+  get client(): Stripe {
+    this.stripe ??= new Stripe(this.config.getOrThrow<string>('STRIPE_SECRET_KEY'));
+    return this.stripe;
+  }
+}

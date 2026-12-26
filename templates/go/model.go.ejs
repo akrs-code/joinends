@@ -1,0 +1,19 @@
+package <%= pkg %>
+<% if (usesTime || usesDate) { -%>
+
+import (
+<% if (usesTime) { -%>
+	"time"
+<% } -%>
+<% if (usesTime && usesDate) { -%>
+
+<% } -%>
+<% if (usesDate) { -%>
+	"<%= module %>/internal/web"
+<% } -%>
+)
+<% } -%>
+
+type <%= cls %> struct {
+<%- model %>
+}

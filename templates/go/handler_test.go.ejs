@@ -1,0 +1,87 @@
+<% const id = store === 'mongo' ? 'bson.ObjectID' : 'int64'; -%>
+package <%= pkg %>
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+<% if (store === 'mongo') { -%>
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+<% } -%>
+)
+
+// memoryStore holds one item, so these tests need no database.
+type memoryStore struct{ item *<%= cls %> }
+
+func (s *memoryStore) List(context.Context, int, int) ([]<%= cls %>, error) {
+	if s.item == nil {
+		return []<%= cls %>{}, nil
+	}
+	return []<%= cls %>{*s.item}, nil
+}
+
+func (s *memoryStore) Find(_ context.Context, id <%= id %>) (<%= cls %>, error) {
+	if s.item == nil || s.item.ID != id {
+		return <%= cls %>{}, ErrNotFound
+	}
+	return *s.item, nil
+}
+
+func (s *memoryStore) Create(_ context.Context, input Input) (<%= cls %>, error) {
+	s.item = &<%= cls %>{ID: <%- store === 'mongo' ? 'bson.NewObjectID()' : '1' %>, <%- copied %>}
+	return *s.item, nil
+}
+
+func (s *memoryStore) Update(ctx context.Context, id <%= id %>, input Input) (<%= cls %>, error) {
+	if _, err := s.Find(ctx, id); err != nil {
+		return <%= cls %>{}, err
+	}
+	s.item = &<%= cls %>{ID: id, <%- copied %>}
+	return *s.item, nil
+}
+
+func (s *memoryStore) Remove(ctx context.Context, id <%= id %>) error {
+	_, err := s.Find(ctx, id)
+	if err == nil {
+		s.item = nil
+	}
+	return err
+}
+
+func TestRoutes(t *testing.T) {
+	mux := http.NewServeMux()
+	store := &memoryStore{}
+	Register(mux, store)
+	created := httptest.NewRecorder()
+	mux.ServeHTTP(created, httptest.NewRequest("POST", "/<%= route %>", strings.NewReader(`<%- body(0) %>`)))
+	if created.Code != http.StatusCreated {
+		t.Fatalf("creating one: got %d: %s", created.Code, created.Body)
+	}
+	item := "/<%= route %>/<%- store === 'mongo' ? '" + store.item.ID.Hex()' : '1"' %>
+
+	for _, test := range []struct {
+		method, path, body string
+		want               int
+	}{
+		{"GET", "/<%= route %>", "", http.StatusOK},
+		{"GET", "/<%= route %>?limit=1000", "", http.StatusUnprocessableEntity},
+		{"GET", item, "", http.StatusOK},
+		{"PUT", item, `<%- body(1) %>`, http.StatusOK},
+		{"DELETE", item, "", http.StatusNoContent},
+		{"GET", item, "", http.StatusNotFound},
+		{"GET", "/<%= route %>/none", "", http.StatusNotFound},
+<% if (required) { -%>
+		{"POST", "/<%= route %>", `{}`, http.StatusUnprocessableEntity},
+<% } -%>
+		{"POST", "/<%= route %>", `{`, http.StatusBadRequest},
+	} {
+		answer := httptest.NewRecorder()
+		mux.ServeHTTP(answer, httptest.NewRequest(test.method, test.path, strings.NewReader(test.body)))
+		if answer.Code != test.want {
+			t.Errorf("%s %s %s: got %d, want %d", test.method, test.path, test.body, answer.Code, test.want)
+		}
+	}
+}

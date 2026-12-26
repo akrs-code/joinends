@@ -1,0 +1,18 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Resend } from 'resend';
+
+@Injectable()
+export class ResendService {
+  private client?: Resend;
+
+  constructor(private readonly config: ConfigService) {}
+
+  /** Sends one email and returns its id. */
+  async send(email: { to: string | string[]; subject: string; html: string }): Promise<string> {
+    this.client ??= new Resend(this.config.getOrThrow<string>('RESEND_API_KEY'));
+    const { data, error } = await this.client.emails.send({ from: this.config.getOrThrow<string>('EMAIL_FROM'), ...email });
+    if (error) throw new Error(`The email was not sent: ${error.message}`);
+    return data.id;
+  }
+}

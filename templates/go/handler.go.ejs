@@ -1,0 +1,141 @@
+package <%= pkg %>
+
+import (
+	"errors"
+	"net/http"
+<% if (store !== 'mongo') { -%>
+	"strconv"
+<% } -%>
+<% if (checksWords) { -%>
+	"strings"
+	"unicode/utf8"
+<% } -%>
+
+	"<%= module %>/internal/web"
+<% if (store === 'mongo') { -%>
+	"go.mongodb.org/mongo-driver/v2/bson"
+<% } -%>
+)
+
+type handler struct{ store Store }
+
+// Register adds the routes of this package.
+func Register(mux *http.ServeMux, store Store) {
+	h := handler{store}
+	mux.HandleFunc("GET /<%= route %>", h.list)
+	mux.HandleFunc("POST /<%= route %>", h.create)
+	mux.HandleFunc("GET /<%= route %>/{id}", h.read)
+	mux.HandleFunc("PUT /<%= route %>/{id}", h.update)
+	mux.HandleFunc("DELETE /<%= route %>/{id}", h.remove)
+}
+
+func (h handler) list(w http.ResponseWriter, r *http.Request) {
+	offset, limit, ok := web.Page(w, r)
+	if !ok {
+		return
+	}
+	found, err := h.store.List(r.Context(), offset, limit)
+	answer(w, r, http.StatusOK, found, err)
+}
+
+func (h handler) create(w http.ResponseWriter, r *http.Request) {
+	input, ok := readInput(w, r)
+	if !ok {
+		return
+	}
+	created, err := h.store.Create(r.Context(), input)
+	answer(w, r, http.StatusCreated, created, err)
+}
+
+func (h handler) read(w http.ResponseWriter, r *http.Request) {
+	id, ok := readID(w, r)
+	if !ok {
+		return
+	}
+	found, err := h.store.Find(r.Context(), id)
+	answer(w, r, http.StatusOK, found, err)
+}
+
+func (h handler) update(w http.ResponseWriter, r *http.Request) {
+	id, ok := readID(w, r)
+	if !ok {
+		return
+	}
+	input, ok := readInput(w, r)
+	if !ok {
+		return
+	}
+	updated, err := h.store.Update(r.Context(), id, input)
+	answer(w, r, http.StatusOK, updated, err)
+}
+
+func (h handler) remove(w http.ResponseWriter, r *http.Request) {
+	id, ok := readID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.store.Remove(r.Context(), id); err != nil {
+		answer(w, r, 0, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func answer(w http.ResponseWriter, r *http.Request, status int, value any, err error) {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		web.Error(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		web.Fail(w, r, err)
+	default:
+		web.JSON(w, status, value)
+	}
+}
+
+func readInput(w http.ResponseWriter, r *http.Request) (Input, bool) {
+	var input Input
+	if !web.Decode(w, r, &input) {
+		return input, false
+	}
+<% if (problems.length > 0) { -%>
+	if problem := input.problem(); problem != "" {
+		web.Error(w, http.StatusUnprocessableEntity, problem)
+		return input, false
+	}
+<% } -%>
+<% if (times.length > 0) { -%>
+	// Every time is kept in UTC, also by databases that keep no time zone.
+<% for (const name of times) { -%>
+	if input.<%= name %> != nil {
+		utc := input.<%= name %>.UTC()
+		input.<%= name %> = &utc
+	}
+<% } -%>
+<% } -%>
+	return input, true
+}
+<% if (problems.length > 0) { -%>
+
+// problem says what is wrong with the input, or nothing.
+func (input Input) problem() string {
+	switch {
+<% for (const line of problems) { -%>
+	<%- line %>
+<% } -%>
+	}
+	return ""
+}
+<% } -%>
+
+<% if (store === 'mongo') { -%>
+func readID(w http.ResponseWriter, r *http.Request) (bson.ObjectID, bool) {
+	id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+<% } else { -%>
+func readID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+<% } -%>
+	if err != nil {
+		web.Error(w, http.StatusNotFound, ErrNotFound.Error())
+	}
+	return id, err == nil
+}

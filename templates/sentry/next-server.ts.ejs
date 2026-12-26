@@ -1,0 +1,8 @@
+import * as Sentry from '@sentry/nextjs';
+
+// Without a DSN, this does nothing.
+Sentry.init({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  // Reports leave out who the user is and what they sent. See the "data collection" options to change that.
+  dataCollection: { userInfo: false, httpBodies: [] },
+});

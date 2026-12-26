@@ -1,0 +1,11 @@
+import { loadStripe, type Stripe } from '@stripe/stripe-js'
+
+let loading: Promise<Stripe | null> | undefined
+
+/** Loads Stripe's script on first use. Everything that needs the secret key belongs in the backend. */
+export function getStripe(): Promise<Stripe | null> {
+  const key = <%- env %>STRIPE_PUBLISHABLE_KEY
+  if (!key) throw new Error('<%= env.split('.').pop() %>STRIPE_PUBLISHABLE_KEY is not set. Copy it from .env.example to .env.')
+  loading ??= loadStripe(key)
+  return loading
+}

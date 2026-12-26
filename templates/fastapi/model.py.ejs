@@ -1,0 +1,27 @@
+<% if (store === 'sql') { -%>
+<% if (dates) { -%>
+import datetime as dt
+
+<% } -%>
+<% if (sqlImports) { -%>
+from sqlalchemy import <%= sqlImports %>
+<% } -%>
+from sqlalchemy.orm import Mapped, mapped_column
+
+from <%= pkg %>db import Base
+
+
+class <%= cls %>(Base):
+    __tablename__ = "<%= table %>"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+<% for (const line of columns) { -%>
+    <%- line %>
+<% } -%>
+<% } else { -%>
+<%- fieldTypes -%>
+class <%= cls %>(BaseModel):
+<% for (const line of pydantic) { -%>
+    <%- line %>
+<% } -%>
+<% } -%>

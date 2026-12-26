@@ -1,0 +1,9 @@
+<% if (usesType) { -%>
+import { Type } from 'class-transformer';
+<% } -%>
+import { <%= rules %> } from 'class-validator';
+
+/** What a client may send. */
+export class Create<%= cls %>Dto {
+<%- fields.map((f) => `${f.rules.map((r) => `  ${r}\n`).join('')}  ${f.key}${f.ts.endsWith('null') ? '?' : ''}: ${f.ts};\n`).join('\n') -%>
+}

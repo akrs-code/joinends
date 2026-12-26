@@ -1,0 +1,8 @@
+import * as Sentry from '@sentry/nuxt'
+
+// Runs before Nuxt reads its settings, so this uses the variable itself. Without a DSN, it does nothing.
+Sentry.init({
+  dsn: process.env.NUXT_PUBLIC_SENTRY_DSN,
+  // Reports leave out who the user is and what they sent. See the "data collection" options to change that.
+  dataCollection: { userInfo: false, httpBodies: [] },
+})

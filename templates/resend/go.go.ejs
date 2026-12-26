@@ -1,0 +1,34 @@
+// Package email sends emails with Resend.
+package email
+
+import (
+	"context"
+	"errors"
+	"os"
+
+	"github.com/resend/resend-go/v3"
+)
+
+// Sender sends emails from the address in EMAIL_FROM.
+type Sender struct {
+	client *resend.Client
+	from   string
+}
+
+// New connects with the key in .env. Create one when the app starts and share it.
+func New() (*Sender, error) {
+	key, from := os.Getenv("RESEND_API_KEY"), os.Getenv("EMAIL_FROM")
+	if key == "" || from == "" {
+		return nil, errors.New("RESEND_API_KEY and EMAIL_FROM are not set; copy them from .env.example to .env")
+	}
+	return &Sender{client: resend.NewClient(key), from: from}, nil
+}
+
+// Send sends one email and returns its id.
+func (s *Sender) Send(ctx context.Context, to []string, subject, html string) (string, error) {
+	sent, err := s.client.Emails.SendWithContext(ctx, &resend.SendEmailRequest{From: s.from, To: to, Subject: subject, Html: html})
+	if err != nil {
+		return "", err
+	}
+	return sent.Id, nil
+}

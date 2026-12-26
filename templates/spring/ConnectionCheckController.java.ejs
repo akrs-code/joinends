@@ -1,0 +1,16 @@
+package <%= pkg %>;
+
+import java.util.Map;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class ConnectionCheckController {
+
+	@GetMapping("/connection-check")
+	Map<String, String> check() {
+		return Map.of("status", "ok");
+	}
+
+}

@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Integrations\Stripe;
+
+use Stripe\StripeClient;
+
+class StripeGateway
+{
+    public readonly StripeClient $client;
+
+    public function __construct()
+    {
+        // An empty key counts as no key. Calls then fail with a clear message.
+        $this->client = new StripeClient(['api_key' => config('stripe.secret') ?: null]);
+    }
+}

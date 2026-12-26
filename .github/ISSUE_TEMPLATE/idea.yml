@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a framework, a service or a change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe the goal. If it is a framework or service, link its official setup guide.
+    validations:
+      required: true

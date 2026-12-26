@@ -1,0 +1,18 @@
+<% if (app.framework === 'nextjs') { -%>
+import 'server-only';
+<% } -%>
+import { Resend } from 'resend';
+<%- envImport('EMAIL_FROM', 'RESEND_API_KEY') -%>
+
+let client: Resend | undefined;
+
+/** Sends one email and returns its id. */
+export async function sendEmail(email: { to: string | string[]; subject: string; html: string }): Promise<string> {
+  const key = <%- serverEnv %>RESEND_API_KEY;
+  const from = <%- serverEnv %>EMAIL_FROM;
+  if (!key || !from) throw new Error('RESEND_API_KEY and EMAIL_FROM are not set. Copy them from .env.example to .env.');
+  client ??= new Resend(key);
+  const { data, error } = await client.emails.send({ from, ...email });
+  if (error) throw new Error(`The email was not sent: ${error.message}`);
+  return data.id;
+}

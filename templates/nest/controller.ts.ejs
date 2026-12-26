@@ -1,0 +1,42 @@
+<% const id = orm === 'mongoose' ? ['ParseObjectIdPipe', 'Types.ObjectId'] : ['ParseIntPipe', 'number']; -%>
+import { Body, Controller, DefaultValuePipe, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UsePipes, ValidationPipe } from '@nestjs/common';
+<% if (orm === 'mongoose') { -%>
+import { ParseObjectIdPipe } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
+<% } -%>
+import { Create<%= cls %>Dto } from './dto/create-<%= single %>.dto<%= ext %>';
+import { Update<%= cls %>Dto } from './dto/update-<%= single %>.dto<%= ext %>';
+import { <%= many %>Service } from './<%= own %>.service<%= ext %>';
+
+// Checks every body against its DTO, and drops values the DTO does not name.
+@UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
+@Controller('<%= own %>')
+export class <%= many %>Controller {
+  constructor(private readonly service: <%= many %>Service) {}
+
+  @Post()
+  create(@Body() input: Create<%= cls %>Dto) {
+    return this.service.create(input);
+  }
+
+  @Get()
+  findAll(@Query('offset', new DefaultValuePipe(0), ParseIntPipe) offset: number, @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number) {
+    return this.service.findAll(Math.max(offset, 0), Math.min(Math.max(limit, 1), 100));
+  }
+
+  @Get(':id')
+  findOne(@Param('id', <%= id[0] %>) id: <%= id[1] %>) {
+    return this.service.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id', <%= id[0] %>) id: <%= id[1] %>, @Body() input: Update<%= cls %>Dto) {
+    return this.service.update(id, input);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@Param('id', <%= id[0] %>) id: <%= id[1] %>) {
+    return this.service.remove(id);
+  }
+}

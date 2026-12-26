@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+@Module({
+  imports: [
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule.forRoot()],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: '<%= options.dialect %>' as const,
+<% if (options.dbFile) { -%>
+        database: config.getOrThrow<string>('DATABASE_FILE'),
+<% } else { -%>
+        url: config.getOrThrow<string>('DATABASE_URL'),
+<% if (options.dialect === 'mysql') { -%>
+        // TypeORM itself ignores the settings after the "?" in the address.
+        extra: Object.fromEntries(new URL(config.getOrThrow<string>('DATABASE_URL')).searchParams),
+<% } -%>
+<% } -%>
+        autoLoadEntities: true,
+        synchronize: false,
+      }),
+    }),
+  ],
+})
+export class DatabaseModule {}

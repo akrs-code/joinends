@@ -1,0 +1,18 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api } from '../../lib/<%= helper %>';
+
+	// Shows that the browser can reach the backend. Delete this folder when you no longer need it.
+	let message = $state('Calling the backend...');
+
+	onMount(async () => {
+		try {
+			const result = await api<{ status: string }>('/connection-check');
+			message = `The backend answered: ${result.status}`;
+		} catch (error) {
+			message = `No answer from the backend: ${(error as Error).message}`;
+		}
+	});
+</script>
+
+<main style="padding: 2rem">{message}</main>

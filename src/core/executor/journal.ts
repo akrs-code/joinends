@@ -1,0 +1,204 @@
+import { copyFile, mkdir, readdir, rm, rmdir } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { ensureDir, hash, hashPath, listFiles, pathType, readText, writeAtomic } from './files.js';
+
+interface Snapshot {
+  scope: string;
+  /** "missing" and "empty" scopes were created by us, so they can be removed whole. */
+  was: 'missing' | 'empty' | 'filled';
+  before: Record<string, { hash: string; backup: string }>;
+  /** Null while the change is still running, or if the process was killed. */
+  after: Record<string, string> | null;
+}
+export type JournalEntry = { group: string } & (
+  | { kind: 'mkdir'; path: string }
+  | { kind: 'change'; snapshots: Snapshot[] }
+);
+
+export interface JournalData {
+  version: 1;
+  root: string;
+  command: string;
+  startedAt: string;
+  status: 'running' | 'failed' | 'done';
+  /** Lets `mixstack resume` plan the same init again. */
+  request?: unknown;
+  completedGroups: string[];
+  entries: JournalEntry[];
+  backupCount: number;
+}
+
+export interface UndoReport {
+  restored: number;
+  removed: number;
+  /** Files changed after the run; left as they are. */
+  leftAlone: string[];
+}
+
+/**
+ * Lives outside the project (~/.mixstack/state), because init needs an empty target
+ * folder and backups may contain an .env file that must never be committed.
+ */
+export class Journal {
+  private constructor(
+    readonly dir: string,
+    readonly data: JournalData,
+  ) {}
+
+  static dirFor(root: string): string {
+    const base = process.env['MIXSTACK_STATE_DIR'] ?? join(homedir(), '.mixstack', 'state');
+    return join(base, hash(resolve(root)).slice(0, 16));
+  }
+
+  static async start(root: string, command: string, request?: unknown): Promise<Journal> {
+    const dir = Journal.dirFor(root);
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(join(dir, 'backups'), { recursive: true, mode: 0o700 });
+    const journal = new Journal(dir, {
+      version: 1,
+      root: resolve(root),
+      command,
+      startedAt: new Date().toISOString(),
+      status: 'running',
+      ...(request === undefined ? {} : { request }),
+      completedGroups: [],
+      entries: [],
+      backupCount: 0,
+    });
+    await journal.save();
+    return journal;
+  }
+
+  static async open(root: string): Promise<Journal | null> {
+    const dir = Journal.dirFor(root);
+    const text = await readText(join(dir, 'journal.json'));
+    return text === null ? null : new Journal(dir, JSON.parse(text) as JournalData);
+  }
+
+  async save(): Promise<void> {
+    await writeAtomic(join(this.dir, 'journal.json'), JSON.stringify(this.data));
+  }
+
+  async discard(): Promise<void> {
+    await rm(this.dir, { recursive: true, force: true });
+  }
+
+  async setStatus(status: JournalData['status']): Promise<void> {
+    this.data.status = status;
+    await this.save();
+  }
+
+  async completeGroup(id: string): Promise<void> {
+    this.data.completedGroups.push(id);
+    await this.save();
+  }
+
+  async makeDir(group: string, path: string): Promise<void> {
+    const created = await ensureDir(path);
+    for (const dir of created) this.data.entries.push({ group, kind: 'mkdir', path: dir });
+    if (created.length > 0) await this.save();
+  }
+
+  /** Records what is there now, runs the change, then records what it left behind. */
+  async track<T>(group: string, scopes: string[], change: () => Promise<T>): Promise<T> {
+    const snapshots: Snapshot[] = [];
+    for (const scope of scopes) snapshots.push(await this.snapshot(scope));
+    this.data.entries.push({ group, kind: 'change', snapshots });
+    await this.save();
+    try {
+      return await change();
+    } finally {
+      for (const s of snapshots) {
+        const after: Record<string, string> = {};
+        for (const file of await listFiles(s.scope)) after[file] = (await hashPath(file)) ?? '';
+        s.after = after;
+      }
+      await this.save();
+    }
+  }
+
+  private async snapshot(scope: string): Promise<Snapshot> {
+    const type = await pathType(scope);
+    const was = type === 'missing' ? 'missing' : type === 'dir' && (await readdir(scope)).length === 0 ? 'empty' : 'filled';
+    const before: Snapshot['before'] = {};
+    for (const file of await listFiles(scope)) {
+      if ((await pathType(file)) === 'link') {
+        before[file] = { hash: (await hashPath(file)) ?? '', backup: '' };
+        continue;
+      }
+      const backup = join('backups', String(this.data.backupCount++));
+      await copyFile(file, join(this.dir, backup));
+      before[file] = { hash: (await hashPath(file)) ?? '', backup };
+    }
+    return { scope, was, before, after: null };
+  }
+
+  /** Undoes one group, or everything when no group is given. */
+  async undo(group?: string): Promise<UndoReport> {
+    const report: UndoReport = { restored: 0, removed: 0, leftAlone: [] };
+    const mine = this.data.entries.filter((e) => group === undefined || e.group === group);
+    for (const entry of mine.reverse()) {
+      if (entry.kind === 'mkdir') {
+        await rmdir(entry.path).catch(() => undefined); // only succeeds when empty
+      } else {
+        for (const s of [...entry.snapshots].reverse()) await this.undoSnapshot(s, report);
+      }
+      this.data.entries.splice(this.data.entries.indexOf(entry), 1);
+      await this.save();
+    }
+    this.data.completedGroups = group === undefined ? [] : this.data.completedGroups.filter((g) => g !== group);
+    await this.save();
+    report.leftAlone = [...new Set(report.leftAlone)];
+    return report;
+  }
+
+  private async undoSnapshot(s: Snapshot, report: UndoReport): Promise<void> {
+    const now = new Set(await listFiles(s.scope));
+    // After a hard kill we do not know what the command wrote, so everything new in scope counts as ours.
+    const ours = async (file: string): Promise<boolean> =>
+      s.after === null || ((await hashPath(file)) ?? undefined) === s.after[file];
+    let edited = false;
+
+    for (const file of now) {
+      const old = s.before[file];
+      if (old && (await hashPath(file)) === old.hash) continue;
+      if (!(await ours(file))) {
+        report.leftAlone.push(file);
+        edited = true;
+        continue;
+      }
+      if (old?.backup) {
+        await copyFile(join(this.dir, old.backup), file);
+        report.restored++;
+      } else if (!old) {
+        await rm(file, { force: true });
+        report.removed++;
+      }
+    }
+    for (const [file, old] of Object.entries(s.before)) {
+      if (now.has(file) || !old.backup) continue;
+      if (s.after !== null && s.after[file] !== undefined) {
+        report.leftAlone.push(file); // the user deleted it after the run
+        continue;
+      }
+      await ensureDir(join(file, '..'));
+      await copyFile(join(this.dir, old.backup), file);
+      report.restored++;
+    }
+
+    if (s.was === 'filled') return pruneEmpty(s.scope, false);
+    if (edited) return pruneEmpty(s.scope, false);
+    if (s.was === 'missing') return rm(s.scope, { recursive: true, force: true });
+    for (const child of await readdir(s.scope).catch(() => [])) await rm(join(s.scope, child), { recursive: true, force: true });
+  }
+}
+
+/** Removes folders left empty by an undo. */
+async function pruneEmpty(dir: string, removeSelf: boolean): Promise<void> {
+  if ((await pathType(dir)) !== 'dir') return;
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !['node_modules', 'vendor', '.git'].includes(entry.name)) await pruneEmpty(join(dir, entry.name), true);
+  }
+  if (removeSelf) await rmdir(dir).catch(() => undefined);
+}

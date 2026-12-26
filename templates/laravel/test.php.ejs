@@ -1,0 +1,35 @@
+<?php
+
+namespace <%= testSpace %>;
+
+<% if (!mongo) { -%>
+use <%= modelSpace %>\<%= cls %>;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+<% } -%>
+use Tests\TestCase;
+
+class <%= cls %>ControllerTest extends TestCase
+{
+<% if (!mongo) { -%>
+    use RefreshDatabase;
+
+    public function test_create_change_and_delete(): void
+    {
+        $id = $this->postJson(route('<%= route %>.store'), <%- body %>)->assertCreated()->json('id');
+        $this->getJson(route('<%= route %>.index'))->assertOk()->assertJsonCount(1, 'data');
+        $this->putJson(route('<%= route %>.update', $id), <%- changed %>)->assertOk();
+        $this->getJson(route('<%= route %>.show', $id))->assertOk()->assertJsonPath('id', $id);
+        $this->deleteJson(route('<%= route %>.destroy', $id))->assertNoContent();
+        $this->assertSame(0, <%= cls %>::count());
+    }
+<% } -%>
+<% if (!mongo && required) { -%>
+
+<% } -%>
+<% if (required) { -%>
+    public function test_fields_are_required(): void
+    {
+        $this->postJson(route('<%= route %>.store'), [])->assertUnprocessable();
+    }
+<% } -%>
+}

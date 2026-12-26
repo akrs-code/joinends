@@ -1,0 +1,7 @@
+import { int, mysqlTable, varchar } from 'drizzle-orm/mysql-core';
+
+// Example table. Replace it with your own.
+export const examples = mysqlTable('examples', {
+  id: int().autoincrement().primaryKey(),
+  name: varchar({ length: 255 }).notNull(),
+});

@@ -1,0 +1,29 @@
+<% if (app.framework === 'nextjs') { -%>
+import 'server-only';
+<% } -%>
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+<%- envImport('AWS_ACCESS_KEY_ID', 'AWS_REGION', 'AWS_SECRET_ACCESS_KEY', 'S3_BUCKET', 'S3_ENDPOINT') -%>
+
+const accessKeyId = <%- serverEnv %>AWS_ACCESS_KEY_ID;
+const secretAccessKey = <%- serverEnv %>AWS_SECRET_ACCESS_KEY;
+const endpoint = <%- serverEnv %>S3_ENDPOINT;
+
+export const bucket = <%- serverEnv %>S3_BUCKET ?? '';
+
+export const s3 = new S3Client({
+  region: <%- serverEnv %>AWS_REGION || 'us-east-1',
+  // Only for storage from another provider that speaks the same language as S3.
+  ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+  // Without keys, the SDK looks for the ones that a server on AWS gets by itself.
+  ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
+  // The newer checksums break links for uploads, and not every provider knows them.
+  requestChecksumCalculation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED',
+});
+
+/** A link that lets a browser upload one file with PUT. It works for 15 minutes. */
+export const uploadUrl = (key: string): Promise<string> => getSignedUrl(s3, new PutObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+
+/** A link that shows one private file. It works for 15 minutes. */
+export const downloadUrl = (key: string): Promise<string> => getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });

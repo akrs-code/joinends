@@ -1,0 +1,20 @@
+package main
+
+import (
+	"cmp"
+	"net/http"
+	"os"
+	"strings"
+
+	"github.com/rs/cors"
+)
+
+// allowOrigins lets browsers on these addresses call the app. CORS_ORIGINS replaces the list.
+func allowOrigins(next http.Handler) http.Handler {
+	origins := cmp.Or(os.Getenv("CORS_ORIGINS"), "<%= origins %>")
+	return cors.New(cors.Options{
+		AllowedOrigins: strings.Split(origins, ","),
+		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete},
+		AllowedHeaders: []string{"*"},
+	}).Handler(next)
+}

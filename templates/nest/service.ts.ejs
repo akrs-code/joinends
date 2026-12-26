@@ -1,0 +1,66 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+<% if (orm === 'mongoose') { -%>
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+<% } else { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+<% } -%>
+import { Create<%= cls %>Dto } from './dto/create-<%= single %>.dto<%= ext %>';
+import { Update<%= cls %>Dto } from './dto/update-<%= single %>.dto<%= ext %>';
+import { <%= cls %> } from './entities/<%= single %>.entity<%= ext %>';
+
+@Injectable()
+export class <%= many %>Service {
+<% if (orm === 'mongoose') { -%>
+  constructor(@InjectModel(<%= cls %>.name) private readonly items: Model<<%= cls %>>) {}
+
+  create(input: Create<%= cls %>Dto) {
+    return this.items.create(input);
+  }
+
+  findAll(offset: number, limit: number) {
+    return this.items.find().sort('_id').skip(offset).limit(limit).exec();
+  }
+
+  async findOne(id: Types.ObjectId) {
+    const found = await this.items.findById(id).exec();
+    if (!found) throw new NotFoundException('<%= cls %> not found');
+    return found;
+  }
+
+  async update(id: Types.ObjectId, input: Update<%= cls %>Dto) {
+    const found = await this.findOne(id);
+    return found.set(input).save();
+  }
+
+  async remove(id: Types.ObjectId) {
+    const found = await this.findOne(id);
+    await found.deleteOne();
+  }
+<% } else { -%>
+  constructor(@InjectRepository(<%= cls %>) private readonly items: Repository<<%= cls %>>) {}
+
+  create(input: Create<%= cls %>Dto) {
+    return this.items.save(this.items.create(input));
+  }
+
+  findAll(offset: number, limit: number) {
+    return this.items.find({ order: { id: 'ASC' }, skip: offset, take: limit });
+  }
+
+  async findOne(id: number) {
+    const found = await this.items.findOneBy({ id });
+    if (!found) throw new NotFoundException('<%= cls %> not found');
+    return found;
+  }
+
+  async update(id: number, input: Update<%= cls %>Dto) {
+    return this.items.save(this.items.merge(await this.findOne(id), input));
+  }
+
+  async remove(id: number) {
+    await this.items.remove(await this.findOne(id));
+  }
+<% } -%>
+}

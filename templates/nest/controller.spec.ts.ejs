@@ -1,0 +1,19 @@
+import { ValidationPipe } from '@nestjs/common';
+import { Create<%= cls %>Dto } from './dto/create-<%= single %>.dto<%= ext %>';
+
+describe('Create<%= cls %>Dto', () => {
+  const pipe = new ValidationPipe({ whitelist: true, transform: true });
+  const check = (body: unknown) => pipe.transform(body, { type: 'body', metatype: Create<%= cls %>Dto });
+
+  it('accepts a complete body, and drops what it does not know', async () => {
+    const input = await check({ ...<%- body %>, unknown: 1 });
+    expect(input).toBeInstanceOf(Create<%= cls %>Dto);
+    expect(input).not.toHaveProperty('unknown');
+  });
+<% if (required) { -%>
+
+  it('refuses a body without the required fields', async () => {
+    await expect(check({})).rejects.toThrow('Bad Request');
+  });
+<% } -%>
+});

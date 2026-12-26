@@ -1,0 +1,15 @@
+import { useEffect, useState } from 'react'
+import { api } from './lib/<%= helper %>'
+
+/** Shows that the browser can reach the backend. Opened by connection-check.html. */
+export function ConnectionCheck() {
+  const [message, setMessage] = useState('Calling the backend...')
+
+  useEffect(() => {
+    api<{ status: string }>('/connection-check')
+      .then((result) => setMessage(`The backend answered: ${result.status}`))
+      .catch((error: Error) => setMessage(`No answer from the backend: ${error.message}`))
+  }, [])
+
+  return <main style={{ padding: '2rem' }}>{message}</main>
+}

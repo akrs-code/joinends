@@ -1,0 +1,8 @@
+import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+
+// Example model. Replace it with your own.
+const exampleSchema = new Schema({ name: { type: String, required: true } }, { timestamps: true });
+
+export type Example = InferSchemaType<typeof exampleSchema>;
+// Kept when this file is loaded again during development.
+export const Example = (mongoose.models.Example as Model<Example> | undefined) ?? mongoose.model<Example>('Example', exampleSchema);

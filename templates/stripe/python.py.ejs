@@ -1,0 +1,26 @@
+import os
+from functools import lru_cache
+
+<% if (app.framework === "django") { -%>
+import environ
+from django.conf import settings
+from stripe import StripeClient
+<% } else { -%>
+from dotenv import load_dotenv
+from stripe import StripeClient
+<% } -%>
+
+<% if (app.framework === "django") { -%>
+environ.Env.read_env(settings.BASE_DIR / ".env")
+<% } else { -%>
+load_dotenv()
+<% } -%>
+
+
+@lru_cache
+def stripe_client() -> StripeClient:
+    """Created on first use, so the app also starts without a key."""
+    key = os.environ.get("STRIPE_SECRET_KEY")
+    if not key:
+        raise RuntimeError("STRIPE_SECRET_KEY is not set. Copy it from .env.example to .env.")
+    return StripeClient(key)

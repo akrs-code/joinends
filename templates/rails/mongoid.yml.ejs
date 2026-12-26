@@ -1,0 +1,21 @@
+development:
+  clients:
+    default:
+      uri: <%%= ENV.fetch("MONGODB_URI", "mongodb://localhost:27017/app").to_json %>
+
+# Tests use a database of their own, whatever MONGODB_URI says.
+test:
+  clients:
+    default:
+      database: <%= database %>_test
+      hosts:
+        - <%%= ENV.fetch("MONGODB_TEST_HOST", "localhost:27017") %>
+      options:
+        read:
+          mode: :primary
+        max_pool_size: 1
+
+production:
+  clients:
+    default:
+      uri: <%%= ENV["MONGODB_URI"].to_json %>

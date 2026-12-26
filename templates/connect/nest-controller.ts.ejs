@@ -1,0 +1,10 @@
+import { Controller, Get } from '@nestjs/common';
+
+/** Answers the frontend's sample call. Delete this folder and its entry in AppModule when you no longer need it. */
+@Controller('connection-check')
+export class ConnectionCheckController {
+  @Get()
+  check() {
+    return { status: 'ok' };
+  }
+}

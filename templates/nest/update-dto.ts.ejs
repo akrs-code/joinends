@@ -1,0 +1,5 @@
+import { PartialType } from '@nestjs/mapped-types';
+import { Create<%= cls %>Dto } from './create-<%= single %>.dto<%= ext %>';
+
+// Every field can be left out. Only fields that may be empty can be set to null.
+export class Update<%= cls %>Dto extends PartialType(Create<%= cls %>Dto, { skipNullProperties: false }) {}

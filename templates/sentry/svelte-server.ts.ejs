@@ -1,0 +1,12 @@
+import { PUBLIC_SENTRY_DSN } from '$app/env/public';
+import * as Sentry from '@sentry/sveltekit';
+
+// Without a DSN, this does nothing.
+Sentry.init({
+	dsn: PUBLIC_SENTRY_DSN,
+	// Reports leave out who the user is and what they sent. See the "data collection" options to change that.
+	dataCollection: { userInfo: false, httpBodies: [] },
+});
+
+export const handle = Sentry.sentryHandle();
+export const handleError = Sentry.handleErrorWithSentry();

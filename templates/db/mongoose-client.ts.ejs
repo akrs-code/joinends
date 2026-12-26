@@ -1,0 +1,18 @@
+import mongoose from 'mongoose';
+<%- envImport('MONGODB_URI') -%>
+
+// This file is loaded again when you change code during development. Keeping the connection on globalThis avoids opening a new one each time.
+const store = globalThis as typeof globalThis & { databaseConnection?: Promise<typeof mongoose> };
+
+/** Connects on the first call. Call it before using a model. */
+export async function connectDatabase(): Promise<typeof mongoose> {
+  const uri = <%- serverEnv %>MONGODB_URI;
+  if (!uri) throw new Error('MONGODB_URI is not set. Copy it from .env.example to .env.');
+  store.databaseConnection ??= mongoose.connect(uri, { bufferCommands: false });
+  try {
+    return await store.databaseConnection;
+  } catch (error) {
+    store.databaseConnection = undefined;
+    throw error;
+  }
+}

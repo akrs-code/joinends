@@ -1,0 +1,63 @@
+name: Real projects
+
+# Frameworks change without us changing anything, so this also runs every week.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Systems to test on
+        type: choice
+        default: '["ubuntu-latest","windows-latest","macos-latest"]'
+        options:
+          - '["ubuntu-latest","windows-latest","macos-latest"]'
+          - '["ubuntu-latest"]'
+          - '["windows-latest"]'
+          - '["macos-latest"]'
+  workflow_call:
+    inputs:
+      systems:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  projects:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.systems || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, pdo_pgsql, pdo_mysql
+          coverage: none
+      - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
+        with:
+          ruby-version: '3.4'
+      - run: gem install rails -v "~> 8.1.0" --no-document
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: node dist/index.mjs doctor
+      - run: npm run test:e2e -- --maxConcurrency 2

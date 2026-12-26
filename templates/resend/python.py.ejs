@@ -1,0 +1,26 @@
+import os
+
+<% if (app.framework === "django") { -%>
+import environ
+import resend
+from django.conf import settings
+<% } else { -%>
+import resend
+from dotenv import load_dotenv
+<% } -%>
+
+<% if (app.framework === "django") { -%>
+environ.Env.read_env(settings.BASE_DIR / ".env")
+<% } else { -%>
+load_dotenv()
+<% } -%>
+
+resend.api_key = os.environ.get("RESEND_API_KEY")
+
+
+def send_email(to: str | list[str], subject: str, html: str) -> str:
+    """Sends one email and returns its id."""
+    sender = os.environ.get("EMAIL_FROM")
+    if not resend.api_key or not sender:
+        raise RuntimeError("RESEND_API_KEY and EMAIL_FROM are not set. Copy them from .env.example to .env.")
+    return resend.Emails.send({"from": sender, "to": to, "subject": subject, "html": html})["id"]

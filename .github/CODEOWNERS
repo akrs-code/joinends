@@ -1,0 +1,4 @@
+# Changes to the workflows need a review by the owner, because they can publish releases.
+/.github/ @akrs-code
+/package.json @akrs-code
+/package-lock.json @akrs-code

@@ -1,0 +1,26 @@
+import { NotFoundException } from '@nestjs/common';
+<% const token = orm === 'mongoose' ? 'getModelToken' : 'getRepositoryToken'; -%>
+import { <%= token %> } from '@nestjs/<%= orm %>';
+import { Test } from '@nestjs/testing';
+<% if (orm === 'mongoose') { -%>
+import { Types } from 'mongoose';
+<% } -%>
+import { <%= cls %> } from './entities/<%= single %>.entity<%= ext %>';
+import { <%= many %>Service } from './<%= own %>.service<%= ext %>';
+
+describe('<%= many %>Service', () => {
+  // This stand-in for the database finds nothing.
+<% if (orm === 'mongoose') { -%>
+  const empty = { findById: () => ({ exec: () => Promise.resolve(null) }) };
+<% } else { -%>
+  const empty = { findOneBy: () => Promise.resolve(null) };
+<% } -%>
+
+  it('says so when an id does not exist', async () => {
+    const module = await Test.createTestingModule({
+      providers: [<%= many %>Service, { provide: <%= token %>(<%= cls %><%= orm === 'mongoose' ? '.name' : '' %>), useValue: empty }],
+    }).compile();
+
+    await expect(module.get(<%= many %>Service).findOne(<%- orm === 'mongoose' ? 'new Types.ObjectId()' : '1' %>)).rejects.toThrow(NotFoundException);
+  });
+});

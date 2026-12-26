@@ -1,0 +1,8 @@
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/<%= route %>", tags=["<%= route %>"])
+
+
+@router.get("")
+def read_<%= name %>():
+    return {"message": "<%= cls %>"}

@@ -1,0 +1,37 @@
+package <%= pkg %>.integrations.s3;
+
+import java.net.URL;
+import java.time.Duration;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+
+/** Makes links to files in the bucket. Ask for an S3Client to read and write files yourself. */
+@Service
+public class S3Storage {
+
+	private static final Duration LINK_LIFETIME = Duration.ofMinutes(15);
+
+	private final S3Presigner presigner;
+
+	private final String bucket;
+
+	S3Storage(S3Presigner presigner, @Value("${S3_BUCKET:}") String bucket) {
+		this.presigner = presigner;
+		this.bucket = bucket;
+	}
+
+	/** A link that lets a browser upload one file with PUT. It works for 15 minutes. */
+	public URL uploadUrl(String key) {
+		return this.presigner.presignPutObject((request) -> request.signatureDuration(LINK_LIFETIME)
+			.putObjectRequest((put) -> put.bucket(this.bucket).key(key))).url();
+	}
+
+	/** A link that shows one private file. It works for 15 minutes. */
+	public URL downloadUrl(String key) {
+		return this.presigner.presignGetObject((request) -> request.signatureDuration(LINK_LIFETIME)
+			.getObjectRequest((get) -> get.bucket(this.bucket).key(key))).url();
+	}
+
+}

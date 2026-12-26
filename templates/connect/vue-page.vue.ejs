@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { api } from '<%= up %>lib/<%= helper %>'
+
+// Shows that the browser can reach the backend. Delete this file and its route when you no longer need them.
+const message = ref('Calling the backend...')
+
+onMounted(async () => {
+  try {
+    const result = await api<{ status: string }>('/connection-check')
+    message.value = `The backend answered: ${result.status}`
+  } catch (error) {
+    message.value = `No answer from the backend: ${(error as Error).message}`
+  }
+})
+</script>
+
+<template>
+  <main style="padding: 2rem">{{ message }}</main>
+</template>

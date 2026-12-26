@@ -1,0 +1,16 @@
+package <%= pkg %>
+
+import (
+	"net/http"
+
+	"<%= module %>/internal/web"
+)
+
+// Register adds the routes of this package.
+func Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /<%= route %>", list)
+}
+
+func list(w http.ResponseWriter, _ *http.Request) {
+	web.JSON(w, http.StatusOK, []string{})
+}

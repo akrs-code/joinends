@@ -1,0 +1,10 @@
+# Client settings are in config/mongoid.yml.
+Mongoid.configure do |config|
+  config.load_defaults "9.1"
+end
+
+# Mongoid takes over models that "rails generate" creates. Rails fixtures only work with Active Record.
+Rails.application.config.generators do |g|
+  g.orm :mongoid
+  g.test_framework :test_unit, fixture: false
+end

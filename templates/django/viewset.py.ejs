@@ -1,0 +1,3 @@
+class <%= model %>ViewSet(viewsets.ModelViewSet):
+    queryset = <%= model %>.objects.order_by("pk")
+    serializer_class = <%= model %>Serializer

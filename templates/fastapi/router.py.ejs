@@ -1,0 +1,139 @@
+<% if (store === 'sql') { -%>
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import select
+
+from <%= pkg %>db import SessionDep
+from <%= modelModule %> import <%= cls %>
+from <%= schemaModule %> import <%= cls %>Input, <%= cls %>Output
+
+router = APIRouter(prefix="/<%= route %>", tags=["<%= route %>"])
+
+
+def find_<%= name %>(session: SessionDep, <%= name %>_id: int) -> <%= cls %>:
+    <%= name %> = session.get(<%= cls %>, <%= name %>_id)
+    if <%= name %> is None:
+        raise HTTPException(404, "<%= cls %> not found")
+    return <%= name %>
+
+
+@router.get("", response_model=list[<%= cls %>Output])
+def list_<%= table %>(session: SessionDep, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
+    return session.scalars(select(<%= cls %>).order_by(<%= cls %>.id).offset(offset).limit(limit)).all()
+
+
+@router.post("", response_model=<%= cls %>Output, status_code=201)
+def create_<%= name %>(data: <%= cls %>Input, session: SessionDep):
+    <%= name %> = <%= cls %>(**data.model_dump())
+    session.add(<%= name %>)
+    session.commit()
+    return <%= name %>
+
+
+@router.get("/{<%= name %>_id}", response_model=<%= cls %>Output)
+def read_<%= name %>(<%= name %>_id: int, session: SessionDep):
+    return find_<%= name %>(session, <%= name %>_id)
+
+
+@router.put("/{<%= name %>_id}", response_model=<%= cls %>Output)
+def update_<%= name %>(<%= name %>_id: int, data: <%= cls %>Input, session: SessionDep):
+    <%= name %> = find_<%= name %>(session, <%= name %>_id)
+    for field, value in data.model_dump().items():
+        setattr(<%= name %>, field, value)
+    session.commit()
+    return <%= name %>
+
+
+@router.delete("/{<%= name %>_id}", status_code=204)
+def delete_<%= name %>(<%= name %>_id: int, session: SessionDep):
+    session.delete(find_<%= name %>(session, <%= name %>_id))
+    session.commit()
+<% } else if (store === 'mongo') { -%>
+from typing import Annotated
+
+from bson import ObjectId
+from bson.errors import InvalidId
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from <%= pkg %>db import database
+from <%= schemaModule %> import <%= cls %>Input, <%= cls %>Output
+
+router = APIRouter(prefix="/<%= route %>", tags=["<%= route %>"])
+<%= table %> = database["<%= table %>"]
+
+
+def parse_id(<%= name %>_id: str) -> ObjectId:
+    try:
+        return ObjectId(<%= name %>_id)
+    except InvalidId:
+        raise HTTPException(404, "<%= cls %> not found") from None
+
+
+IdDep = Annotated[ObjectId, Depends(parse_id)]
+
+
+def output(document) -> <%= cls %>Output:
+    if document is None:
+        raise HTTPException(404, "<%= cls %> not found")
+    return <%= cls %>Output(id=str(document["_id"]), **{k: v for k, v in document.items() if k != "_id"})
+
+
+@router.get("")
+def list_<%= table %>(offset: int = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[<%= cls %>Output]:
+    return [output(d) for d in <%= table %>.find().sort("_id").skip(offset).limit(limit)]
+
+
+@router.post("", status_code=201)
+def create_<%= name %>(data: <%= cls %>Input) -> <%= cls %>Output:
+    document = data.model_dump()
+    <%= table %>.insert_one(document)
+    return output(document)
+
+
+@router.get("/{<%= name %>_id}")
+def read_<%= name %>(key: IdDep) -> <%= cls %>Output:
+    return output(<%= table %>.find_one({"_id": key}))
+
+
+@router.put("/{<%= name %>_id}")
+def update_<%= name %>(key: IdDep, data: <%= cls %>Input) -> <%= cls %>Output:
+    return output(<%= table %>.find_one_and_update({"_id": key}, {"$set": data.model_dump()}, return_document=True))
+
+
+@router.delete("/{<%= name %>_id}", status_code=204)
+def delete_<%= name %>(key: IdDep) -> None:
+    if <%= table %>.delete_one({"_id": key}).deleted_count == 0:
+        raise HTTPException(404, "<%= cls %> not found")
+<% } else { -%>
+from fastapi import APIRouter, HTTPException
+
+from <%= schemaModule %> import <%= cls %>Input, <%= cls %>Output
+
+router = APIRouter(prefix="/<%= route %>", tags=["<%= route %>"])
+
+
+@router.get("")
+def list_<%= table %>() -> list[<%= cls %>Output]:
+    raise HTTPException(501, "Not written yet")
+
+
+@router.post("", status_code=201)
+def create_<%= name %>(data: <%= cls %>Input) -> <%= cls %>Output:
+    raise HTTPException(501, "Not written yet")
+
+
+@router.get("/{<%= name %>_id}")
+def read_<%= name %>(<%= name %>_id: str) -> <%= cls %>Output:
+    raise HTTPException(501, "Not written yet")
+
+
+@router.put("/{<%= name %>_id}")
+def update_<%= name %>(<%= name %>_id: str, data: <%= cls %>Input) -> <%= cls %>Output:
+    raise HTTPException(501, "Not written yet")
+
+
+@router.delete("/{<%= name %>_id}", status_code=204)
+def delete_<%= name %>(<%= name %>_id: str) -> None:
+    raise HTTPException(501, "Not written yet")
+<% } -%>

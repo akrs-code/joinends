@@ -1,0 +1,8 @@
+# Without a DSN, this does nothing.
+Sentry.init do |config|
+  config.dsn = ENV["SENTRY_DSN"]
+  config.breadcrumbs_logger = [ :active_support_logger, :http_logger ]
+  # Reports leave out who the user is and what they sent.
+  config.data_collection.user_info = false
+  config.data_collection.http_bodies = []
+end

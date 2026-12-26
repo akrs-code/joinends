@@ -1,0 +1,184 @@
+package <%= pkg %>
+
+<% if (store === 'mongo') { -%>
+import (
+	"context"
+	"errors"
+<% if (usesTime) { -%>
+	"time"
+<% } -%>
+
+<% if (usesDate) { -%>
+	"<%= module %>/internal/web"
+<% } -%>
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+var ErrNotFound = errors.New("<%= words %> not found")
+
+type <%= cls %> struct {
+<%- model %>
+}
+<% } else { -%>
+import (
+	"context"
+	"database/sql"
+	"errors"
+<% if (usesTime) { -%>
+	"time"
+<% } -%>
+<% if (usesDate) { -%>
+
+	"<%= module %>/internal/web"
+<% } -%>
+)
+
+var ErrNotFound = errors.New("<%= words %> not found")
+
+type <%= cls %> struct {
+<%- model %>
+}
+<% } -%>
+<% const id = store === 'mongo' ? 'bson.ObjectID' : 'int64'; -%>
+
+// Input is what a client may send.<%- input.includes(' *') ? ' A nil value was left out.' : '' %>
+type Input struct {
+<%- input %>
+}
+
+// Store keeps <%= many %>. Tests use one that lives in memory.
+type Store interface {
+	List(ctx context.Context, offset, limit int) ([]<%= cls %>, error)
+	Find(ctx context.Context, id <%= id %>) (<%= cls %>, error)
+	Create(ctx context.Context, input Input) (<%= cls %>, error)
+	Update(ctx context.Context, id <%= id %>, input Input) (<%= cls %>, error)
+	Remove(ctx context.Context, id <%= id %>) error
+}
+
+<% if (store === 'mongo') { -%>
+type mongoStore struct{ items *mongo.Collection }
+
+func NewStore(db *mongo.Database) Store {
+	return mongoStore{db.Collection("<%= table %>")}
+}
+
+func (s mongoStore) List(ctx context.Context, offset, limit int) ([]<%= cls %>, error) {
+	cursor, err := s.items.Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}).SetSkip(int64(offset)).SetLimit(int64(limit)))
+	if err != nil {
+		return nil, err
+	}
+	found := []<%= cls %>{}
+	return found, cursor.All(ctx, &found)
+}
+
+func (s mongoStore) Find(ctx context.Context, id bson.ObjectID) (<%= cls %>, error) {
+	return decode(s.items.FindOne(ctx, bson.D{{Key: "_id", Value: id}}))
+}
+
+func (s mongoStore) Create(ctx context.Context, input Input) (<%= cls %>, error) {
+	created := <%= cls %>{ID: bson.NewObjectID(), <%- copied %>}
+	_, err := s.items.InsertOne(ctx, created)
+	return created, err
+}
+
+func (s mongoStore) Update(ctx context.Context, id bson.ObjectID, input Input) (<%= cls %>, error) {
+	change := bson.D{{Key: "$set", Value: input}}
+	return decode(s.items.FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: id}}, change, options.FindOneAndUpdate().SetReturnDocument(options.After)))
+}
+
+func (s mongoStore) Remove(ctx context.Context, id bson.ObjectID) error {
+	result, err := s.items.DeleteOne(ctx, bson.D{{Key: "_id", Value: id}})
+	if err == nil && result.DeletedCount == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func decode(result *mongo.SingleResult) (<%= cls %>, error) {
+	var found <%= cls %>
+	err := result.Decode(&found)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		err = ErrNotFound
+	}
+	return found, err
+}
+<% } else { const p = (n) => (store === 'postgres' ? `$${n}` : '?'); const all = ['id', ...columns].join(', '); const values = names.map((n) => `input.${n}`).join(', '); const targets = (item) => ['ID', ...names].map((n) => `&${item}.${n}`).join(', '); -%>
+type sqlStore struct{ db *sql.DB }
+
+func NewStore(db *sql.DB) Store {
+	return sqlStore{db}
+}
+
+func (s sqlStore) List(ctx context.Context, offset, limit int) ([]<%= cls %>, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT <%- all %> FROM <%- inGo %> ORDER BY id LIMIT <%- p(1) %> OFFSET <%- p(2) %>", limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := []<%= cls %>{}
+	for rows.Next() {
+		var item <%= cls %>
+		if err := rows.Scan(<%- targets('item') %>); err != nil {
+			return nil, err
+		}
+		found = append(found, item)
+	}
+	return found, rows.Err()
+}
+
+func (s sqlStore) Find(ctx context.Context, id int64) (<%= cls %>, error) {
+	return scan(s.db.QueryRowContext(ctx, "SELECT <%- all %> FROM <%- inGo %> WHERE id = <%- p(1) %>", id))
+}
+
+<% if (store === 'mysql') { -%>
+func (s sqlStore) Create(ctx context.Context, input Input) (<%= cls %>, error) {
+	result, err := s.db.ExecContext(ctx, "INSERT INTO <%- inGo %> (<%- columns.join(', ') %>) VALUES (<%- columns.map(() => '?').join(', ') %>)", <%- values %>)
+	if err != nil {
+		return <%= cls %>{}, err
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return <%= cls %>{}, err
+	}
+	return s.Find(ctx, id)
+}
+
+func (s sqlStore) Update(ctx context.Context, id int64, input Input) (<%= cls %>, error) {
+	if _, err := s.db.ExecContext(ctx, "UPDATE <%- inGo %> SET <%- columns.map((c) => `${c} = ?`).join(', ') %> WHERE id = ?", <%- values %>, id); err != nil {
+		return <%= cls %>{}, err
+	}
+	return s.Find(ctx, id)
+}
+<% } else { -%>
+func (s sqlStore) Create(ctx context.Context, input Input) (<%= cls %>, error) {
+	return scan(s.db.QueryRowContext(ctx, "INSERT INTO <%- inGo %> (<%- columns.join(', ') %>) VALUES (<%- columns.map((_, i) => p(i + 1)).join(', ') %>) RETURNING <%- all %>", <%- values %>))
+}
+
+func (s sqlStore) Update(ctx context.Context, id int64, input Input) (<%= cls %>, error) {
+	return scan(s.db.QueryRowContext(ctx, "UPDATE <%- inGo %> SET <%- columns.map((c, i) => `${c} = ${p(i + 1)}`).join(', ') %> WHERE id = <%- p(columns.length + 1) %> RETURNING <%- all %>", <%- values %>, id))
+}
+<% } -%>
+
+func (s sqlStore) Remove(ctx context.Context, id int64) error {
+	result, err := s.db.ExecContext(ctx, "DELETE FROM <%- inGo %> WHERE id = <%- p(1) %>", id)
+	if err != nil {
+		return err
+	}
+	removed, err := result.RowsAffected()
+	if err == nil && removed == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func scan(row *sql.Row) (<%= cls %>, error) {
+	var found <%= cls %>
+	err := row.Scan(<%- targets('found') %>)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return found, err
+}
+<% } -%>
