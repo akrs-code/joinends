@@ -10,7 +10,7 @@ import { MANIFEST_FILE, parseManifest } from '../core/manifest/store.js';
 import { replaceManagedBlock } from '../core/patch/anchor.js';
 import type { Registry } from '../core/registry.js';
 
-/** Keeps the shared project summary in AGENTS.md in step with mixstack.json. */
+/** Keeps the shared project summary in AGENTS.md in step with joinends.json. */
 export function agentsOperation(ctx: PlanContext, registry: Registry, opts: { addIfMissing: boolean }): Operation {
   return {
     kind: 'patch',
@@ -43,7 +43,7 @@ export function agentsOperation(ctx: PlanContext, registry: Registry, opts: { ad
         ...rows,
         '',
         ...(shared ? [shared, ''] : []),
-        'Start every app at once with `mixstack dev`, or run each command from the app\'s own folder. Generate code with `mixstack g resource <name> --app <id>` so it is registered.',
+        'Start every app at once with `joinends dev`, or run each command from the app\'s own folder. Generate code with `joinends g resource <name> --app <id>` so it is registered.',
       ];
       return replaceManagedBlock(current, body.join('\n'), opts);
     },

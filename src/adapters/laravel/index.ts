@@ -115,7 +115,7 @@ export const laravel: FrameworkAdapter = {
       role: (await ctx.exists(join(dir, 'routes', 'api.php'))) ? 'api' : 'fullstack',
       port: 8000,
       portFixed: false,
-      warnings: version === '13' ? [] : [`uses Laravel ${version}. mixstack is tested with Laravel 13, so check what "mixstack add" installs.`],
+      warnings: version === '13' ? [] : [`uses Laravel ${version}. joinends is tested with Laravel 13, so check what "joinends add" installs.`],
     };
   },
   adopt: async (ctx) => [addAnchor(ctx)],
@@ -125,7 +125,7 @@ export const laravel: FrameworkAdapter = {
     async missing(ctx) {
       // An app without API routes, or one created with --no-install. A folder that is not there yet is a dry run.
       const ready = !(await ctx.exists(join(ctx.appDir, 'artisan'))) || (await ctx.exists(join(ctx.appDir, 'routes', 'api.php')));
-      return ready ? null : `${ctx.app.id} has no API routes yet. Run "php artisan install:api" in ${ctx.app.path === '.' ? 'the project folder' : `${ctx.app.path}/`}, then "mixstack connect".`;
+      return ready ? null : `${ctx.app.id} has no API routes yet. Run "php artisan install:api" in ${ctx.app.path === '.' ? 'the project folder' : `${ctx.app.path}/`}, then "joinends connect".`;
     },
     async accept(ctx, origins) {
       const at = (path: string): string => join(ctx.appDir, ...path.split('/'));

@@ -69,7 +69,7 @@ const files: GeneratorStrategy = {
     const routes = p.file('routes');
     const fields = fieldsOf(req);
     if (req.kind === 'resource' && store === 'none' && req.fields.length > 0) {
-      throw new UsageError(`${ctx.app.id} has no database yet, so there is nowhere to keep these fields.`, 'Add one first, e.g. "mixstack add db:postgres", or leave the fields out.');
+      throw new UsageError(`${ctx.app.id} has no database yet, so there is nowhere to keep these fields.`, 'Add one first, e.g. "joinends add db:postgres", or leave the fields out.');
     }
     if (store === 'mongo') refuseFields(fields, MONGOOSE_NAMES, 'Mongoose uses it itself');
     const data = {
@@ -120,7 +120,7 @@ const files: GeneratorStrategy = {
       case 'resource': {
         const operations: Operation[] = [];
         if (store === 'none') {
-          operations.push({ kind: 'note', level: 'todo', text: `${routes} answers 501 until you write its functions. Add a database first with "mixstack add db:..." to get working ones.` });
+          operations.push({ kind: 'note', level: 'todo', text: `${routes} answers 501 until you write its functions. Add a database first with "joinends add db:..." to get working ones.` });
         } else {
           operations.push(...(await addJsPackages(ctx, { runtime: ['zod@^4'], dev: [] })), ...(await model()), await write(p.file('service'), 'service'));
         }

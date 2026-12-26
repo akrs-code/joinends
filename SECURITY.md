@@ -8,7 +8,7 @@ Only the latest release gets fixes.
 
 ## What counts
 
-mixstack runs the official tools of each framework and writes files on your computer. We want to hear about, for example:
+joinends runs the official tools of each framework and writes files on your computer. We want to hear about, for example:
 
 - a name, field, preset or skill that makes it run a command it should not
 - files written outside the project

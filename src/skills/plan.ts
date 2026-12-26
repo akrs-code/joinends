@@ -38,10 +38,10 @@ export async function planSkillAdd(ctx: PlanContext, skill: LoadedSkill, scope: 
   const dir = home(base, skill.name);
   const installed = ctx.manifest.skills.some((s) => s.name === skill.name && s.scope === scope);
   if (!installed && (await ctx.exists(dir))) {
-    throw new UserError(`${dir} already exists, but mixstack did not install it.`, 'Rename or remove that folder first.');
+    throw new UserError(`${dir} already exists, but joinends did not install it.`, 'Rename or remove that folder first.');
   }
   const operations: Operation[] = installed && (await ctx.exists(dir)) ? [] : writes(dir, skill, 'fail');
-  if (operations.length === 0) operations.push({ kind: 'note', level: 'info', text: `${skill.name} is already installed. Use "mixstack skill update" to refresh it.` });
+  if (operations.length === 0) operations.push({ kind: 'note', level: 'info', text: `${skill.name} is already installed. Use "joinends skill update" to refresh it.` });
   if (targets.includes('claude')) operations.push({ kind: 'link', path: claude(base, skill.name), target: dir });
   if (targets.includes('cursor')) {
     const pointer = `---\ndescription: ${JSON.stringify(skill.description)}\nalwaysApply: false\n---\n\nFollow the instructions in .agents/skills/${skill.name}/SKILL.md.\n`;
@@ -60,7 +60,7 @@ export async function planSkillAdd(ctx: PlanContext, skill: LoadedSkill, scope: 
   return operations;
 }
 
-/** Skills that a framework's own tool installs. mixstack only runs the tool and records that it did. */
+/** Skills that a framework's own tool installs. joinends only runs the tool and records that it did. */
 export async function planNativeSkill(ctx: PlanContext, adapter: FrameworkAdapter, tool: string, app: App, action: 'add' | 'update'): Promise<Operation[]> {
   const native = adapter.nativeSkills?.[tool];
   if (!native) throw new UserError(`${adapter.displayName} has no skill installer called "${tool}".`);

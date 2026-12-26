@@ -71,7 +71,7 @@ export async function runPlan(ui: Ui, plan: RunPlan): Promise<void> {
 async function startJournal(plan: RunPlan): Promise<Journal> {
   const old = await Journal.open(plan.root);
   if (old && old.data.status !== 'done' && old.data.request !== undefined && old.data.entries.length > 0) {
-    throw new UserError('The last "mixstack init" here did not finish.', 'Run "mixstack resume" to continue it, or "mixstack rollback" to undo it.');
+    throw new UserError('The last "joinends init" here did not finish.', 'Run "joinends resume" to continue it, or "joinends rollback" to undo it.');
   }
   return Journal.start(plan.root, plan.command, plan.request);
 }
@@ -110,8 +110,8 @@ async function recover(ui: Ui, plan: RunPlan, journal: Journal, error: unknown):
   }
   ui.line(
     plan.request === undefined
-      ? '\nThe changes so far were kept. Run the same command again to continue, or "mixstack rollback" to undo them.'
-      : '\nThe finished parts were kept. Run "mixstack resume" to continue, or "mixstack rollback" to undo everything.',
+      ? '\nThe changes so far were kept. Run the same command again to continue, or "joinends rollback" to undo them.'
+      : '\nThe finished parts were kept. Run "joinends resume" to continue, or "joinends rollback" to undo everything.',
   );
   if (process.cwd() !== plan.root) ui.line(`Use --cwd ${JSON.stringify(plan.root)} from this folder.`);
   return false;

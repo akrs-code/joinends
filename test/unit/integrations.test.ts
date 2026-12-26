@@ -90,12 +90,12 @@ describe('Sentry', () => {
   });
 
   it('starts in Go and wraps the server, whatever wraps it already', () => {
-    const main = (handler: string): string => `package main\n\nimport (\n\t"net/http"\n)\n\nfunc run() error {\n\t// mixstack:setup\n\n\tserver := &http.Server{\n\t\tHandler:           ${handler},\n\t}\n\treturn server.ListenAndServe()\n}\n`;
+    const main = (handler: string): string => `package main\n\nimport (\n\t"net/http"\n)\n\nfunc run() error {\n\t// joinends:setup\n\n\tserver := &http.Server{\n\t\tHandler:           ${handler},\n\t}\n\treturn server.ListenAndServe()\n}\n`;
     const next = once(main('allowOrigins(mux)'), (s) => sentry.goMain(s, 'example.com/x'));
     expect(next).toContain('sentry.Handler(allowOrigins(mux)),\n');
-    expect(next).toContain('\tdefer stopSentry()\n\t// mixstack:setup');
+    expect(next).toContain('\tdefer stopSentry()\n\t// joinends:setup');
     expect(next).toContain('"example.com/x/internal/integrations/sentry"');
-    expect(once('package main\n\nfunc main() {\n\t// mixstack:setup\n\tlog.Fatal(http.ListenAndServe(":80", mux))\n}\n', (s) => sentry.goMain(s, 'x'))).toContain('ListenAndServe(":80", sentry.Handler(mux)))');
+    expect(once('package main\n\nfunc main() {\n\t// joinends:setup\n\tlog.Fatal(http.ListenAndServe(":80", mux))\n}\n', (s) => sentry.goMain(s, 'x'))).toContain('ListenAndServe(":80", sentry.Handler(mux)))');
   });
 
   it('reports what web.Fail answers', () => {

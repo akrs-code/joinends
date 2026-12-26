@@ -12,8 +12,8 @@ import { addGoPackages, goDependencies, goFiles, goModule, goRequirements, goTid
 import { goGenerators } from './generators.js';
 
 const DEFAULT_PORT = 8080;
-export const ROUTE_ANCHOR = 'mixstack:routes';
-export const SETUP_ANCHOR = 'mixstack:setup';
+export const ROUTE_ANCHOR = 'joinends:routes';
+export const SETUP_ANCHOR = 'joinends:setup';
 const CREATED = /^[ \t]*(\w+) := http\.NewServeMux\(\)\n/m;
 
 /** The variable that holds the router. */

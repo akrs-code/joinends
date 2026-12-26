@@ -24,19 +24,19 @@ describe('mergeEnv', () => {
 });
 
 describe('anchors', () => {
-  const source = '<?php\n\n    // Keep this. mixstack:routes\n';
+  const source = '<?php\n\n    // Keep this. joinends:routes\n';
   it('inserts above the anchor with its indent, once', () => {
-    const first = insertAtAnchor(source, 'mixstack:routes', 'Route::x();');
+    const first = insertAtAnchor(source, 'joinends:routes', 'Route::x();');
     if (first.status !== 'changed') throw new Error(first.status);
-    expect(first.content).toBe('<?php\n\n    Route::x();\n    // Keep this. mixstack:routes\n');
-    expect(insertAtAnchor(first.content, 'mixstack:routes', 'Route::x();').status).toBe('already-applied');
+    expect(first.content).toBe('<?php\n\n    Route::x();\n    // Keep this. joinends:routes\n');
+    expect(insertAtAnchor(first.content, 'joinends:routes', 'Route::x();').status).toBe('already-applied');
   });
-  it('gives a manual step when the anchor is gone', () => expect(insertAtAnchor('<?php\n', 'mixstack:routes', 'Route::x();')).toMatchObject({ status: 'cannot-apply', manualStep: expect.stringContaining('Route::x();') }));
+  it('gives a manual step when the anchor is gone', () => expect(insertAtAnchor('<?php\n', 'joinends:routes', 'Route::x();')).toMatchObject({ status: 'cannot-apply', manualStep: expect.stringContaining('Route::x();') }));
   it('only touches text between the managed markers', () => {
     const made = replaceManagedBlock('# Mine\n', 'one', { addIfMissing: true });
     if (made.status !== 'changed') throw new Error(made.status);
     const next = replaceManagedBlock(`${made.content}\nMy notes\n`, 'two', { addIfMissing: false });
-    expect(next).toMatchObject({ status: 'changed', content: '# Mine\n\n<!-- mixstack:start -->\ntwo\n<!-- mixstack:end -->\n\nMy notes\n' });
+    expect(next).toMatchObject({ status: 'changed', content: '# Mine\n\n<!-- joinends:start -->\ntwo\n<!-- joinends:end -->\n\nMy notes\n' });
     expect(replaceManagedBlock('# Mine\n', 'two', { addIfMissing: false }).status).toBe('cannot-apply');
   });
 });

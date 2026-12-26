@@ -143,10 +143,10 @@ export async function detectJs(
 
   const warnings: string[] = [];
   const major = /\d+/.exec(version)?.[0];
-  if (major && major !== framework.major) warnings.push(`uses ${framework.title} ${major}. mixstack is tested with ${framework.title} ${framework.major}, so check what "mixstack add" installs.`);
-  if (!(await ctx.exists(join(dir, 'tsconfig.json')))) warnings.push('has no tsconfig.json. mixstack writes TypeScript files, so add TypeScript before you generate or add anything.');
+  if (major && major !== framework.major) warnings.push(`uses ${framework.title} ${major}. joinends is tested with ${framework.title} ${framework.major}, so check what "joinends add" installs.`);
+  if (!(await ctx.exists(join(dir, 'tsconfig.json')))) warnings.push('has no tsconfig.json. joinends writes TypeScript files, so add TypeScript before you generate or add anything.');
   const database = DATABASE_LIBRARIES.filter((d) => pkg.dependencies?.[d] !== undefined);
-  if (database.length > 0) warnings.push(`already uses ${database.join(' and ')}. "mixstack add db:..." would set up a second connection, so skip it there.`);
+  if (database.length > 0) warnings.push(`already uses ${database.join(' and ')}. "joinends add db:..." would set up a second connection, so skip it there.`);
 
   let packageManager = /^(npm|pnpm|yarn|bun)@/.exec(pkg.packageManager ?? '')?.[1] as JsManager | undefined;
   for (const folder of upToRoot(ctx, dir)) {

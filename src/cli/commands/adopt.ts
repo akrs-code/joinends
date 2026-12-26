@@ -79,15 +79,15 @@ export async function adopt(ui: Ui): Promise<void> {
     if (error instanceof UserError && error.message.startsWith(`No ${MANIFEST_FILE}`)) return null;
     throw error;
   });
-  if (existing && existing.root !== root) throw new UserError(`This folder is part of the mixstack project in ${existing.root}.`, 'Run "mixstack adopt" there to add new apps to it.');
+  if (existing && existing.root !== root) throw new UserError(`This folder is part of the joinends project in ${existing.root}.`, 'Run "joinends adopt" there to add new apps to it.');
 
   const known = existing?.manifest.apps ?? [];
   // The search only reads files, so a manifest is not needed yet.
   const search = planContext(root, existing?.manifest ?? ({ apps: [] } as unknown as Manifest));
   const found = (await findApps(search)).filter((f) => !known.some((a) => a.path.toLowerCase() === f.path.toLowerCase()));
   if (found.length === 0) {
-    if (existing) return ui.line('Every app found here is already in mixstack.json. Nothing was changed.');
-    throw new UserError(`No supported app was found in ${root}.`, `mixstack looks for: ${[...registry.adapters.values()].map((a) => a.displayName).join(', ')}.`);
+    if (existing) return ui.line('Every app found here is already in joinends.json. Nothing was changed.');
+    throw new UserError(`No supported app was found in ${root}.`, `joinends looks for: ${[...registry.adapters.values()].map((a) => a.displayName).join(', ')}.`);
   }
 
   const apps = await describeApps(search, found, known);
@@ -98,7 +98,7 @@ export async function adopt(ui: Ui): Promise<void> {
 
   ui.line('Found:');
   for (const app of apps) ui.line(`  ${app.id}: ${registry.adapter(app.framework).displayName} in ${app.path}, ${app.packageManager}, port ${app.port}`);
-  if (!ui.options.dryRun && !(await ui.confirm('Add to mixstack.json?', true))) return ui.line('Nothing was changed.');
+  if (!ui.options.dryRun && !(await ui.confirm('Add to joinends.json?', true))) return ui.line('Nothing was changed.');
 
   const ctx = planContext(root, manifest);
   const { apps: _apps, ...base } = manifest;
@@ -108,7 +108,7 @@ export async function adopt(ui: Ui): Promise<void> {
     groups: [
       {
         id: 'adopt',
-        title: existing ? 'Add the new apps' : 'Set up mixstack here',
+        title: existing ? 'Add the new apps' : 'Set up joinends here',
         plan: async (): Promise<Operation[]> => [
           ...(await Promise.all(apps.map((app) => registry.adapter(app.framework).adopt?.(appContext(ctx, app)) ?? []))).flat(),
           manifestOperation(root, `add ${apps.map((a) => a.id).join(', ')}`, (m) => {
@@ -116,7 +116,7 @@ export async function adopt(ui: Ui): Promise<void> {
             m.apps.push(...apps.filter((a) => !m.apps.some((b) => b.path === a.path)));
           }, base),
           ...found.flatMap((f, i) => f.warnings.map((w): Operation => ({ kind: 'note', level: 'warn', text: `${apps[i]?.id} ${w}` }))),
-          { kind: 'note', level: 'info', text: `You can now use "mixstack generate", "mixstack add" and "mixstack dev" here.${all.length > 1 ? ' To connect a frontend to a backend, run "mixstack connect".' : ''}` },
+          { kind: 'note', level: 'info', text: `You can now use "joinends generate", "joinends add" and "joinends dev" here.${all.length > 1 ? ' To connect a frontend to a backend, run "joinends connect".' : ''}` },
         ],
       },
     ],

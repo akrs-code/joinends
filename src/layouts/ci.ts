@@ -63,7 +63,7 @@ async function job(ctx: PlanContext, registry: Registry, app: App): Promise<stri
 export async function ciOperations(ctx: PlanContext, registry: Registry): Promise<Operation[]> {
   if (!ctx.manifest.layout.ci) return [];
   const body = (jobs: string[][]): string => [
-    '# Made by "mixstack add ci". Run that again after you add an app or a test script.',
+    '# Made by "joinends add ci". Run that again after you add an app or a test script.',
     'name: Tests',
     '',
     'on:',

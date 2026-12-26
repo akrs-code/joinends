@@ -46,7 +46,7 @@ const files: GeneratorStrategy = {
     const p = places(req, ctx);
     const store = goStorage(ctx);
     if (req.kind === 'resource' && store === 'none' && req.fields.length > 0) {
-      throw new UsageError(`${ctx.app.id} has no database yet, so there is nowhere to keep these fields.`, 'Add one first, e.g. "mixstack add db:postgres", or leave the fields out.');
+      throw new UsageError(`${ctx.app.id} has no database yet, so there is nowhere to keep these fields.`, 'Add one first, e.g. "joinends add db:postgres", or leave the fields out.');
     }
     const known = fieldData(fieldsOf(req), store);
     const module = await goModule(ctx);
@@ -85,7 +85,7 @@ const files: GeneratorStrategy = {
           ...(store === 'none' ? [] : await model()),
           await write('handler.go', store === 'none' ? 'handler-empty' : 'handler'),
           ...(req.tests ? [await write('handler_test.go', store === 'none' ? 'handler-empty_test' : 'handler_test')] : []),
-          ...(store === 'none' ? [{ kind: 'note' as const, level: 'todo' as const, text: `${p.dir}/handler.go answers 501 until you write its functions. Add a database first with "mixstack add db:..." to get working ones.` }] : []),
+          ...(store === 'none' ? [{ kind: 'note' as const, level: 'todo' as const, text: `${p.dir}/handler.go answers 501 until you write its functions. Add a database first with "joinends add db:..." to get working ones.` }] : []),
         ];
     }
   },

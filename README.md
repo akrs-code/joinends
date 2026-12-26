@@ -1,12 +1,12 @@
-# mixstack
+# joinends
 
 Set up a project with any frontend and any backend, in one command.
 
 ```sh
-npx mixstack init shop --frontend nextjs --backend laravel --db postgres
+npx joinends init shop --frontend nextjs --backend laravel --db postgres
 ```
 
-You pick the two sides separately, from 7 frontends and 8 backends. mixstack then:
+You pick the two sides separately, from 7 frontends and 8 backends. joinends then:
 
 - runs each framework's own official setup tool, so you get the standard project
 - installs the database library and writes its settings
@@ -21,7 +21,7 @@ It is not an AI app builder. It does the setup, and you write the app.
 | --- | --- | --- |
 | Next.js, React, Vue, Nuxt, SvelteKit, Angular, Expo | NestJS, Express, Laravel, Rails, Django, FastAPI, Go, Spring Boot | PostgreSQL, MySQL, SQLite, MongoDB |
 
-**Status:** early. Commands and files may still change before 1.0. It is tested most on Linux. If something fails on Windows or macOS, please [report it](https://github.com/akrs-code/mixstack/issues).
+**Status:** early. Commands and files may still change before 1.0. It is tested most on Linux. If something fails on Windows or macOS, please [report it](https://github.com/akrs-code/joinends/issues).
 
 ## Install
 
@@ -35,45 +35,45 @@ Needs Node.js 22.12 or newer. Vue and SvelteKit need 22.18, and Angular and Nuxt
 | Go | Go 1.24+ |
 | Spring Boot | A Java JDK 17+; it downloads Maven itself |
 | Django or Rails with MySQL | MySQL's client library, because the drivers are compiled during the install |
-| `mixstack add docker`, `--compose` | Docker |
+| `joinends add docker`, `--compose` | Docker |
 
 ```sh
-npm install -g mixstack
-mixstack doctor
+npm install -g joinends
+joinends doctor
 ```
 
-`mixstack doctor` checks your tools and tells you how to install what is missing.
+`joinends doctor` checks your tools and tells you how to install what is missing.
 
 ## Use
 
 ```sh
-mixstack init                 # asks for a name, frontend, backend, package manager and database
-mixstack init shop --frontend nextjs --backend laravel --db postgres --yes
+joinends init                 # asks for a name, frontend, backend, package manager and database
+joinends init shop --frontend nextjs --backend laravel --db postgres --yes
 
 cd shop
-mixstack dev                  # starts every app; Ctrl+C stops them all
-mixstack generate resource invoices total:number status:string --app backend
-mixstack add cloudinary --app backend
-mixstack add ci               # runs the tests on GitHub
-mixstack preset save mine     # then: mixstack init next-shop --preset mine
-mixstack skill add mixstack-project
+joinends dev                  # starts every app; Ctrl+C stops them all
+joinends generate resource invoices total:number status:string --app backend
+joinends add cloudinary --app backend
+joinends add ci               # runs the tests on GitHub
+joinends preset save mine     # then: joinends init next-shop --preset mine
+joinends skill add joinends-project
 ```
 
 | Command | What it does |
 | --- | --- |
-| `mixstack init [name]` | Creates a project |
-| `mixstack dev [apps...]` | Starts every app, or only the ones you name |
-| `mixstack connect` | Connects a frontend to a backend; `init` already does this for new projects |
-| `mixstack adopt` | Sets up mixstack in a project you already have |
-| `mixstack doctor` | Checks the tools you need |
-| `mixstack generate <kind> <name> [fields...]` | Makes a `controller`, `service`, `model`, `module` or `resource`, and registers it |
-| `mixstack add <recipe>` | Adds `db:postgres`, `db:mysql`, `db:sqlite`, `db:mongodb`, `cloudinary`, `stripe`, `s3`, `resend` or `sentry` |
-| `mixstack add docker` | Runs the project's database with Docker, so you do not install it |
-| `mixstack add ci` | Runs the tests of every app on GitHub |
-| `mixstack preset save\|list\|show\|remove` | Keeps your choices for the next project |
-| `mixstack skill add\|list\|update` | Manages skills for AI coding agents |
-| `mixstack resume` | Continues an `init` that did not finish |
-| `mixstack rollback` | Undoes the last command |
+| `joinends init [name]` | Creates a project |
+| `joinends dev [apps...]` | Starts every app, or only the ones you name |
+| `joinends connect` | Connects a frontend to a backend; `init` already does this for new projects |
+| `joinends adopt` | Sets up joinends in a project you already have |
+| `joinends doctor` | Checks the tools you need |
+| `joinends generate <kind> <name> [fields...]` | Makes a `controller`, `service`, `model`, `module` or `resource`, and registers it |
+| `joinends add <recipe>` | Adds `db:postgres`, `db:mysql`, `db:sqlite`, `db:mongodb`, `cloudinary`, `stripe`, `s3`, `resend` or `sentry` |
+| `joinends add docker` | Runs the project's database with Docker, so you do not install it |
+| `joinends add ci` | Runs the tests of every app on GitHub |
+| `joinends preset save\|list\|show\|remove` | Keeps your choices for the next project |
+| `joinends skill add\|list\|update` | Manages skills for AI coding agents |
+| `joinends resume` | Continues an `init` that did not finish |
+| `joinends rollback` | Undoes the last command |
 
 | Choice | Options |
 | --- | --- |
@@ -93,17 +93,17 @@ Useful flags:
 
 ## One repository for several apps
 
-`mixstack init shop --layout monorepo` puts every app in `apps/` and sets up one way to run them:
+`joinends init shop --layout monorepo` puts every app in `apps/` and sets up one way to run them:
 
 - **JavaScript only:** Turborepo, with a shared install. `npm run dev` or `npm run build` in the root runs every app.
 - **Mixed languages:** a `justfile` or a `Makefile` with `dev`, `install` and `db` tasks. Choose with `--orchestrator just|make|none`. On Windows, `just` is the easier one to install.
 
-For more than one frontend or backend, name each app: `mixstack init shop --app web:nextjs --app mobile:expo --app api:nestjs --layout monorepo`.
+For more than one frontend or backend, name each app: `joinends init shop --app web:nextjs --app mobile:expo --app api:nestjs --layout monorepo`.
 
 ## Fields
 
 ```sh
-mixstack generate resource orders total:number status:string note:text:optional
+joinends generate resource orders total:number status:string note:text:optional
 ```
 
 This writes the model, the validation, the code that reads and saves, and a test. Without fields you get the same files to fill in yourself. `generate model` takes fields too.
@@ -111,44 +111,44 @@ This writes the model, the validation, the code that reads and saves, and a test
 - Types: `string` (up to 255 characters), `text`, `integer`, `number`, `boolean`, `date` and `datetime`. Fields are required unless you add `:optional`.
 - `number` can lose tiny fractions, as in most languages. For money, use an `integer` with the amount in cents.
 - Express and Go need a database first. NestJS, FastAPI and Spring Boot work without one, but then only check the input.
-- In Laravel apps that render pages, the controller stays empty, because mixstack does not make the pages.
-- mixstack does not change files that are already there. To add a field to an existing resource, edit its files.
+- In Laravel apps that render pages, the controller stays empty, because joinends does not make the pages.
+- joinends does not change files that are already there. To add a field to an existing resource, edit its files.
 
 ## Presets
 
 A preset holds the choices of a project you made: the frameworks, package manager, database, layout, services, Docker and GitHub tests.
 
 ```sh
-mixstack preset save mine                       # in a project
-mixstack init next-shop --preset mine           # the same choices again
-mixstack init other --preset mine --db sqlite   # any flag wins over the preset
-mixstack preset show mine > team.json           # share it; use it with --preset ./team.json
+joinends preset save mine                       # in a project
+joinends init next-shop --preset mine           # the same choices again
+joinends init other --preset mine --db sqlite   # any flag wins over the preset
+joinends preset show mine > team.json           # share it; use it with --preset ./team.json
 ```
 
-`mixstack init` without flags offers your presets first. They are kept in `~/.mixstack/presets` (set `MIXSTACK_PRESET_DIR` to move them). Keys, code, skills and ports are not saved in them.
+`joinends init` without flags offers your presets first. They are kept in `~/.joinends/presets` (set `JOINENDS_PRESET_DIR` to move them). Keys, code, skills and ports are not saved in them.
 
 ## Docker
 
-`mixstack add docker`, or `--compose` with `init`, writes a `docker-compose.yml` with every database server the project uses.
+`joinends add docker`, or `--compose` with `init`, writes a `docker-compose.yml` with every database server the project uses.
 
 ```sh
 docker compose up -d --wait   # start
 docker compose down           # stop; add -v to delete the data too
 ```
 
-The login goes into `.env.example`. If you have a `.env`, mixstack prints what to change in it. The server is for development only and accepts connections from your computer only. If the same database is already installed and running, stop it first, because both use the same port. SQLite needs no server.
+The login goes into `.env.example`. If you have a `.env`, joinends prints what to change in it. The server is for development only and accepts connections from your computer only. If the same database is already installed and running, stop it first, because both use the same port. SQLite needs no server.
 
 ## Tests on GitHub
 
-`mixstack add ci`, or `--ci` with `init`, writes `.github/workflows/tests.yml`. On every push and pull request, GitHub installs each app, checks its types, builds it and runs its tests, with a new empty database when the app uses one. An app without tests is only checked and built.
+`joinends add ci`, or `--ci` with `init`, writes `.github/workflows/tests.yml`. On every push and pull request, GitHub installs each app, checks its types, builds it and runs its tests, with a new empty database when the app uses one. An app without tests is only checked and built.
 
 - Commit your migrations. The tests of Django and Rails apps need them.
-- Run `mixstack add ci` again after you add an app or a test script. It only changes the part between `mixstack:start` and `mixstack:end`, so put your own jobs below that.
+- Run `joinends add ci` again after you add an app or a test script. It only changes the part between `joinends:start` and `joinends:end`, so put your own jobs below that.
 - The workflow uses no keys and can only read your code.
 
 ## Databases
 
-mixstack installs the database library, writes the settings and adds the keys to `.env.example`. It prints the migration commands but does not run them; only Spring Boot runs new migrations by itself, each time it starts. React, Vue, Angular and Expo apps get no database, because everything in them is visible to their users.
+joinends installs the database library, writes the settings and adds the keys to `.env.example`. It prints the migration commands but does not run them; only Spring Boot runs new migrations by itself, each time it starts. React, Vue, Angular and Expo apps get no database, because everything in them is visible to their users.
 
 | Framework | Library | Migrations |
 | --- | --- | --- |
@@ -163,7 +163,7 @@ With MongoDB, the JavaScript frameworks use Mongoose and the others use the libr
 
 ## Services
 
-`mixstack add <service> --app <id>` installs the official SDK, puts its code in an `integrations` folder and adds the keys to `.env.example`. Copy them to `.env` and fill them in.
+`joinends add <service> --app <id>` installs the official SDK, puts its code in an `integrations` folder and adds the keys to `.env.example`. Copy them to `.env` and fill them in.
 
 | Service | What you get | Works with |
 | --- | --- | --- |
@@ -175,19 +175,19 @@ With MongoDB, the JavaScript frameworks use Mongoose and the others use the libr
 
 - Secret keys only go into server code. That is why React, Vue, Angular and Expo apps cannot have `s3` or `resend`: call your backend instead.
 - Apps start and build without the keys. The Stripe and email code tells you which key is missing when you call it. In Spring Boot, ask for an `ObjectProvider<StripeClient>`, because with a plain `StripeClient` the app needs the key to start.
-- Sentry reports leave out who the user is and what they sent. Tracing, logs, session replay and source map uploads are off, because they need more choices or cost more; Sentry's guide for your framework, which mixstack links to, shows how to turn them on.
+- Sentry reports leave out who the user is and what they sent. Tracing, logs, session replay and source map uploads are off, because they need more choices or cost more; Sentry's guide for your framework, which joinends links to, shows how to turn them on.
 
 ## Skills for AI coding agents
 
 ```sh
-mixstack skill add mixstack-project                   # comes with mixstack
-mixstack skill add ./my-skill                         # a folder
-mixstack skill add anthropics/skills/skills/pdf       # GitHub: owner/repo/folder, #branch if you want one
-mixstack skill add native:laravel-boost               # Laravel's own skills; native:expo-agent-cli for Expo
-mixstack skill update
+joinends skill add joinends-project                   # comes with joinends
+joinends skill add ./my-skill                         # a folder
+joinends skill add anthropics/skills/skills/pdf       # GitHub: owner/repo/folder, #branch if you want one
+joinends skill add native:laravel-boost               # Laravel's own skills; native:expo-agent-cli for Expo
+joinends skill update
 ```
 
-AI agents follow what a skill says, so read one from GitHub before you use it. mixstack records the exact commit it installed.
+AI agents follow what a skill says, so read one from GitHub before you use it. joinends records the exact commit it installed.
 
 ## Frontend and backend together
 
@@ -195,15 +195,15 @@ When you pick both, `init` connects them:
 
 - The frontend gets `lib/api.ts`, a small helper for calling the backend.
 - The backend accepts browser requests from the frontend's address only.
-- A sample page calls the backend. Run `mixstack dev` and open the address `init` printed, such as `http://localhost:3000/connection-check`, to see it answer. Delete the `connection-check` files, and their route, tab or module entry, when you no longer need them.
+- A sample page calls the backend. Run `joinends dev` and open the address `init` printed, such as `http://localhost:3000/connection-check`, to see it answer. Delete the `connection-check` files, and their route, tab or module entry, when you no longer need them.
 
 The addresses default to your local ports. In production, set the API address for the frontend (the key ending in `API_URL` in its `.env.example`; for Angular, `src/environments/environment.ts`) and `CORS_ORIGINS` for the backend. Pass `--no-connect` to skip all this.
 
 ## Use it in an existing project
 
-Run `mixstack adopt` in the project's folder. It finds apps in any framework listed above, up to three folders deep, and lists them in `mixstack.json`. In Laravel, FastAPI, Express and Go apps it also adds one marker comment where routes are registered. Go apps also get a small helper package, `internal/web`. Express apps must use TypeScript, and Go apps must use Go's own `http.NewServeMux`. After that, `generate`, `add`, `connect` and `dev` work there.
+Run `joinends adopt` in the project's folder. It finds apps in any framework listed above, up to three folders deep, and lists them in `joinends.json`. In Laravel, FastAPI, Express and Go apps it also adds one marker comment where routes are registered. Go apps also get a small helper package, `internal/web`. Express apps must use TypeScript, and Go apps must use Go's own `http.NewServeMux`. After that, `generate`, `add`, `connect` and `dev` work there.
 
-It warns you when an app uses a framework version mixstack is not tested with, or already has a database library. `adopt` does not change your code beyond that.
+It warns you when an app uses a framework version joinends is not tested with, or already has a database library. `adopt` does not change your code beyond that.
 
 ## What it does with your files
 
@@ -211,7 +211,7 @@ It warns you when an app uses a framework version mixstack is not tested with, o
 - It does not overwrite your files. Running the same command twice changes nothing.
 - If it cannot edit a file safely, it leaves the file alone and prints the step to do by hand.
 - `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. Installed packages and database changes are not undone.
-- Undo data is kept in `~/.mixstack/state`, outside your project. Set `MIXSTACK_STATE_DIR` to move it.
+- Undo data is kept in `~/.joinends/state`, outside your project. Set `JOINENDS_STATE_DIR` to move it.
 
 ## Contributing
 
@@ -219,4 +219,4 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-[Apache License 2.0](LICENSE). The files mixstack writes into your project are yours, with no conditions.
+[Apache License 2.0](LICENSE). The files joinends writes into your project are yours, with no conditions.

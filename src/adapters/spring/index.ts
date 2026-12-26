@@ -116,8 +116,8 @@ export const spring: FrameworkAdapter = {
       port: port ? Number(port) : DEFAULT_PORT,
       portFixed: !/^server\.port.*\bPORT\b/m.test(settings),
       warnings: [
-        ...(major && major !== '4' ? [`uses Spring Boot ${major}. mixstack is tested with Spring Boot 4, so check what "mixstack add" and "mixstack g" write.`] : []),
-        ...((await ctx.exists(join(dir, 'mvnw'))) ? [] : ['has no Maven wrapper, which mixstack uses to start it. Run "mvn wrapper:wrapper" there.']),
+        ...(major && major !== '4' ? [`uses Spring Boot ${major}. joinends is tested with Spring Boot 4, so check what "joinends add" and "joinends g" write.`] : []),
+        ...((await ctx.exists(join(dir, 'mvnw'))) ? [] : ['has no Maven wrapper, which joinends uses to start it. Run "mvn wrapper:wrapper" there.']),
         ...((await findPackage(ctx, dir)) === null ? ['keeps its code in a package that does not match its groupId and artifactId in pom.xml, so generated files would land in the wrong place.'] : []),
       ],
     };

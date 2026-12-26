@@ -18,13 +18,13 @@ export async function presetSave(ui: Ui, name: string, opts: { force?: boolean }
   if (ui.options.dryRun) return ui.line('Dry run: nothing was saved.');
   const file = await savePreset(name, preset);
   ui.line(`Saved in ${file}`);
-  ui.line(`Use it with "mixstack init <project name> --preset ${name}".`);
+  ui.line(`Use it with "joinends init <project name> --preset ${name}".`);
   ui.result(true, [], { name, file, preset });
 }
 
 export async function presetList(ui: Ui): Promise<void> {
   const names = await presetNames();
-  if (names.length === 0) ui.line('No presets saved yet. In a project, run "mixstack preset save <name>".');
+  if (names.length === 0) ui.line('No presets saved yet. In a project, run "joinends preset save <name>".');
   for (const name of names) {
     // One damaged file must not hide the others.
     const text = await loadPreset(name, cwdOf(ui)).then((p) => describePreset(p, registry), () => 'cannot be read');
@@ -38,7 +38,7 @@ export async function presetShow(ui: Ui, name: string): Promise<void> {
 }
 
 export async function presetRemove(ui: Ui, name: string): Promise<void> {
-  if (!(await presetNames()).includes(name)) throw new UsageError(`There is no preset called "${name}".`, 'See them with "mixstack preset list".');
+  if (!(await presetNames()).includes(name)) throw new UsageError(`There is no preset called "${name}".`, 'See them with "joinends preset list".');
   if (ui.options.dryRun) return ui.line(`Dry run: would remove the preset "${name}".`);
   await removePreset(name);
   ui.line(`Removed the preset "${name}". Projects made with it are not affected.`);

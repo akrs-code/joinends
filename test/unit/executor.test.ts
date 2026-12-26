@@ -11,9 +11,9 @@ import { listFiles, toPosix } from '../../src/core/executor/files.js';
 let base: string;
 let root: string;
 beforeEach(async () => {
-  base = await mkdtemp(join(tmpdir(), 'mixstack test ')); // the space is deliberate
+  base = await mkdtemp(join(tmpdir(), 'joinends test ')); // the space is deliberate
   root = join(base, 'project');
-  process.env['MIXSTACK_STATE_DIR'] = join(base, 'state');
+  process.env['JOINENDS_STATE_DIR'] = join(base, 'state');
 });
 afterEach(() => rm(base, { recursive: true, force: true }));
 
@@ -84,7 +84,7 @@ describe('executor and undo', () => {
 
   it('explains a missing program', async () => {
     const journal = await Journal.start(root, 'test');
-    await expect(executor().run([group('a', { kind: 'run', bin: 'mixstack-no-such-tool', args: [], cwd: root, touches: [] })], journal)).rejects.toThrow('was not found');
+    await expect(executor().run([group('a', { kind: 'run', bin: 'joinends-no-such-tool', args: [], cwd: root, touches: [] })], journal)).rejects.toThrow('was not found');
   });
 
   it('looks programs up on the PATH with Windows extensions', async () => {

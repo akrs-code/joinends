@@ -51,7 +51,7 @@ describe('allowing a frontend to call the backend', () => {
 
 describe('existing projects', () => {
   let root: string;
-  beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), 'mixstack adopt '))));
+  beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), 'joinends adopt '))));
   afterEach(() => rm(root, { recursive: true, force: true }));
   const put = async (files: Record<string, string>): Promise<void> => {
     for (const [name, text] of Object.entries(files)) {

@@ -9,7 +9,7 @@ import { renderTemplate } from '../../core/template.js';
 import { camel, pascal, plural, singular, snake } from '../_shared/names.js';
 import { fieldData } from './fields.js';
 
-export const ROUTE_ANCHOR = 'mixstack:routes';
+export const ROUTE_ANCHOR = 'joinends:routes';
 export const routeFile = (ctx: AppContext): string => (ctx.app.role === 'api' ? 'routes/api.php' : 'routes/web.php');
 
 /** Class names in Artisan's slash form, e.g. "App/Modules/Orders/Models/Order". */

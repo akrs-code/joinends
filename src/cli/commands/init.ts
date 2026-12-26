@@ -41,7 +41,7 @@ export interface InitOptions {
   skipChecks?: boolean;
 }
 
-/** Everything init needs to know, saved so `mixstack resume` can carry on. */
+/** Everything init needs to know, saved so `joinends resume` can carry on. */
 const RequestSchema = z.strictObject({
   manifest: ManifestSchema,
   db: z.strictObject({ appId: z.string(), recipe: z.string() }).nullable(),
@@ -261,7 +261,7 @@ async function requestFromPreset(ui: Ui, name: string, opts: InitOptions, cwd: s
   const preset = await loadPreset(given, cwd);
   const request = await buildRequest(ui, name, withPreset(opts, preset)).catch((error: unknown) => {
     if (!(error instanceof UsageError)) throw error;
-    throw new UsageError(error.message, `${error.hint ? `${error.hint}\n` : ''}Some of these choices come from the preset "${given}". Any flag you pass wins over it; see them with "mixstack preset show ${given}".`);
+    throw new UsageError(error.message, `${error.hint ? `${error.hint}\n` : ''}Some of these choices come from the preset "${given}". Any flag you pass wins over it; see them with "joinends preset show ${given}".`);
   });
   for (const [appId, recipes] of Object.entries(preset.add)) {
     const app = request.manifest.apps.find((a) => a.id === appId);
@@ -292,7 +292,7 @@ async function pickOrchestrator(ui: Ui, opts: InitOptions, layout: string, draft
       options: [
         { value: 'just', label: 'just (works the same on Windows, macOS and Linux)' },
         { value: 'make', label: 'make' },
-        { value: 'none', label: 'None, only "mixstack dev"' },
+        { value: 'none', label: 'None, only "joinends dev"' },
       ],
     }));
   return oneOf(picked, ['just', 'make', 'none'], '--orchestrator');
@@ -383,7 +383,7 @@ function summary(ui: Ui, root: string, request: InitRequest): () => void {
       const folder = relative(process.cwd(), join(root, app.path)) || '.';
       ui.line(`  ${app.id}: in ${folder}, run "${dev}"  ->  http://localhost:${app.port}`);
     }
-    if (request.manifest.apps.length > 1) ui.line(`  All at once: in ${relative(process.cwd(), root) || '.'}, run "mixstack dev"`);
+    if (request.manifest.apps.length > 1) ui.line(`  All at once: in ${relative(process.cwd(), root) || '.'}, run "joinends dev"`);
   };
 }
 
@@ -391,7 +391,7 @@ export async function init(ui: Ui, nameArg: string | undefined, opts: InitOption
   const cwd = resolve(ui.options.cwd ?? process.cwd());
   const checkName = (v: string): string | undefined =>
     Slug.safeParse(v).success ? undefined : 'Use lower-case letters, digits and dashes, starting with a letter';
-  const given = nameArg ?? (await ui.ask({ message: 'Project name', flag: 'a name, e.g. "mixstack init shop"', validate: checkName }));
+  const given = nameArg ?? (await ui.ask({ message: 'Project name', flag: 'a name, e.g. "joinends init shop"', validate: checkName }));
   const root = resolve(cwd, given);
   const name = basename(root);
   const problem = checkName(name);
@@ -401,7 +401,7 @@ export async function init(ui: Ui, nameArg: string | undefined, opts: InitOption
   const empty = await isEmptyOrMissing(root);
   if (old && empty) await old.discard(); // The folder was deleted by hand, so there is nothing left to undo.
   else if (old && old.data.status !== 'done' && old.data.entries.length > 0) {
-    throw new UserError(`An earlier "mixstack init" in ${root} did not finish.`, `Run "mixstack resume --cwd ${given}" or "mixstack rollback --cwd ${given}".`);
+    throw new UserError(`An earlier "joinends init" in ${root} did not finish.`, `Run "joinends resume --cwd ${given}" or "joinends rollback --cwd ${given}".`);
   }
   if (!empty) throw new UserError(`${root} is not empty.`, 'Choose another name, or empty the folder first.');
 
@@ -437,7 +437,7 @@ export async function resume(ui: Ui): Promise<void> {
   const root = resolve(ui.options.cwd ?? process.cwd());
   const journal = await Journal.open(root);
   if (!journal || journal.data.status === 'done' || journal.data.request === undefined) {
-    throw new UserError('There is no unfinished "mixstack init" in this folder.', 'Pass the project folder with --cwd if you are somewhere else.');
+    throw new UserError('There is no unfinished "joinends init" in this folder.', 'Pass the project folder with --cwd if you are somewhere else.');
   }
   const request = RequestSchema.parse(journal.data.request);
   const groups = initGroups(root, request);

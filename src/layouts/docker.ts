@@ -16,7 +16,7 @@ export async function dockerLogin(ctx: PlanContext, registry: Registry): Promise
     const file = ctx.manifest.apps.some((a) => a.recipes['db:sqlite']);
     throw new UsageError(
       file ? 'This project uses SQLite, which is a file and needs no server, so there is nothing to run in Docker.' : 'This project has no database to run in Docker yet.',
-      file ? undefined : 'Add one first, e.g. "mixstack add db:postgres", then run "mixstack add docker" again.',
+      file ? undefined : 'Add one first, e.g. "joinends add db:postgres", then run "joinends add docker" again.',
     );
   }
   const operations: Operation[] = [];

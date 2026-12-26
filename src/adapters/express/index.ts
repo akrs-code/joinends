@@ -12,7 +12,7 @@ import { addJsPackages, detectJs, importExtension, installOperations, joinWorksp
 import { expressGenerators } from './generators.js';
 
 const DEFAULT_PORT = 3001;
-export const ROUTE_ANCHOR = 'mixstack:routes';
+export const ROUTE_ANCHOR = 'joinends:routes';
 const MARKER = `// Generated routes are added above this line. ${ROUTE_ANCHOR}`;
 const CREATED = /^(?:export )?const (\w+)(?:: [\w.]+)? = express\(\);?[ \t]*\n/m;
 
@@ -108,7 +108,7 @@ export const express: FrameworkAdapter = {
       role: 'api',
       port: port ? Number(port) : 3000,
       portFixed: !code.includes('process.env.PORT'),
-      warnings: [...found.warnings, ...(found.pkg.scripts?.['dev'] ? [] : ['has no "dev" script in package.json, which "mixstack dev" needs.'])],
+      warnings: [...found.warnings, ...(found.pkg.scripts?.['dev'] ? [] : ['has no "dev" script in package.json, which "joinends dev" needs.'])],
     };
   },
   adopt: async (ctx) => [anchorIn(join(ctx.appDir, ...(await mainOf(ctx)).split('/')))],

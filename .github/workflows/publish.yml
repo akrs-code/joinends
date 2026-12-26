@@ -35,12 +35,12 @@ jobs:
         run: |
           status() { curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$1"; }
           version=$(node -p "require('./package.json').version")
-          package=$(status mixstack)
-          release=$(status "mixstack/$version")
+          package=$(status joinends)
+          release=$(status "joinends/$version")
           if [ "$package" = 404 ]; then
-            echo "::notice::mixstack is not on npm yet. Publish the first version by hand."
+            echo "::notice::joinends is not on npm yet. Publish the first version by hand."
           elif [ "$release" = 200 ]; then
-            echo "::notice::mixstack $version is already on npm."
+            echo "::notice::joinends $version is already on npm."
           elif [ "$package" = 200 ] && [ "$release" = 404 ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else

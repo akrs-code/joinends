@@ -12,11 +12,11 @@ import { add, connect, generate, rollback, skillAdd, skillList, skillUpdate } fr
 import { registry } from './registry.js';
 import { Ui, type GlobalOptions } from './ui.js';
 
-// A closed pipe, as in "mixstack ... | head", must not stop work that is half done.
+// A closed pipe, as in "joinends ... | head", must not stop work that is half done.
 process.stdout.on('error', () => undefined);
 process.stderr.on('error', () => undefined);
 
-const program = new Command('mixstack')
+const program = new Command('joinends')
   .description('Pick a frontend, pick a backend, and wire up databases, SDKs, resources and AI skills.')
   .version(version())
   .showHelpAfterError('Run with --help to see the options.');
@@ -39,7 +39,7 @@ const collect = (value: string, all: string[] = []): string[] => [...all, value]
 const ui = (o: GlobalOptions): Ui => new Ui(o);
 
 command(program, 'init [name]', 'create a project')
-  .option('--preset <name>', 'use choices you saved with "mixstack preset save", or a preset file; other flags win over it')
+  .option('--preset <name>', 'use choices you saved with "joinends preset save", or a preset file; other flags win over it')
   .option('--frontend <framework>', names('frontend'))
   .option('--backend <framework>', names('backend'))
   .option('--app <id:framework[:pm]>', 'add another app; can be repeated', collect)
@@ -65,7 +65,7 @@ command(program, 'doctor', 'check that the tools you need are installed')
 
 command(program, 'generate <kind> <name> [fields...]', 'generate a controller, service, model, module or resource, with fields such as total:number')
   .alias('g')
-  .addHelpText('after', `\nFields: name:type, or name:type:optional. Types: ${FIELD_TYPES.join(', ')}.\nExample: mixstack generate resource orders total:number status:string note:text:optional`)
+  .addHelpText('after', `\nFields: name:type, or name:type:optional. Types: ${FIELD_TYPES.join(', ')}.\nExample: joinends generate resource orders total:number status:string note:text:optional`)
   .option('--app <id>', 'app to generate in')
   .option('--feature <name>', 'feature folder to put it in')
   .option('--no-tests', 'do not create test files')
@@ -100,10 +100,10 @@ command(program, 'connect', 'connect a frontend to a backend: API address, CORS 
   .option('--frontend <id>', 'app that makes the calls')
   .option('--backend <id>', 'app that answers them')
   .action((o) => connect(ui(o), o));
-command(program, 'adopt', 'use mixstack in a project you already have').action((o) => adopt(ui(o)));
+command(program, 'adopt', 'use joinends in a project you already have').action((o) => adopt(ui(o)));
 
 command(program, 'resume', 'continue an init that did not finish').action((o) => resume(ui(o)));
-command(program, 'rollback', 'undo the last mixstack command in this project').action((o) => rollback(ui(o)));
+command(program, 'rollback', 'undo the last joinends command in this project').action((o) => rollback(ui(o)));
 
 try {
   await program.parseAsync();
@@ -112,7 +112,7 @@ try {
     process.stderr.write(`\n${error.message}\n${error.hint ? `${error.hint}\n` : ''}`);
     process.exitCode = error.exitCode;
   } else {
-    process.stderr.write(`\nmixstack hit an unexpected problem:\n${error instanceof Error ? error.stack : String(error)}\n`);
+    process.stderr.write(`\njoinends hit an unexpected problem:\n${error instanceof Error ? error.stack : String(error)}\n`);
     process.exitCode = 1;
   }
 }

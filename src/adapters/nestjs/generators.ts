@@ -92,7 +92,7 @@ async function fillResource(req: GenerateRequest, ctx: AppContext, folder: strin
   if (!usesOrm(ctx)) {
     operations.push(
       { kind: 'patch', path: at(`${own}.controller.ts`), label: 'check every body', apply: checkBodies },
-      { kind: 'note', level: 'todo', text: `src/${folder}/${own}.service.ts still has the placeholder answers of the Nest CLI, because this app has no database. Add one first with "mixstack add db:..." to get working ones.` },
+      { kind: 'note', level: 'todo', text: `src/${folder}/${own}.service.ts still has the placeholder answers of the Nest CLI, because this app has no database. Add one first with "joinends add db:..." to get working ones.` },
     );
     return operations;
   }
@@ -232,7 +232,7 @@ const entityRegistration: GeneratorStrategy = {
         {
           kind: 'note',
           level: 'todo',
-          text: `src/${folder} has no module yet, so ${cls} is not registered. Run "mixstack g module ${feature} --app ${ctx.app.id}", then this command again.`,
+          text: `src/${folder} has no module yet, so ${cls} is not registered. Run "joinends g module ${feature} --app ${ctx.app.id}", then this command again.`,
         },
       ];
     }

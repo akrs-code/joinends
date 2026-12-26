@@ -2,6 +2,13 @@
 
 While the version starts with 0, commands and files may still change between releases.
 
+## 0.8.0
+
+New name: mixstack is now joinends. Another developer tool was already called MixStack.
+
+- The command is `joinends`, and projects keep their settings in `joinends.json`.
+- Projects made with mixstack 0.7.0 are not converted. Run `joinends adopt` in them.
+
 ## 0.7.0
 
 The first public release.

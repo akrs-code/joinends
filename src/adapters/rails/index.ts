@@ -113,7 +113,7 @@ export const rails: FrameworkAdapter = {
       role: api ? 'api' : 'fullstack',
       port: 3000,
       portFixed: false,
-      warnings: tested ? [] : [`uses Rails ${version[1]}. mixstack is tested with Rails 8.1, so check what "mixstack add" installs.`],
+      warnings: tested ? [] : [`uses Rails ${version[1]}. joinends is tested with Rails 8.1, so check what "joinends add" installs.`],
     };
   },
 

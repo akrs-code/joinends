@@ -20,7 +20,7 @@ body:
     id: versions
     attributes:
       label: Your versions
-      description: Paste the output of "mixstack --version" and "mixstack doctor".
+      description: Paste the output of "joinends --version" and "joinends doctor".
       render: text
     validations:
       required: true

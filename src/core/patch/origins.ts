@@ -1,7 +1,7 @@
 import { mergeEnv } from '../env/merge.js';
 import type { Operation } from '../contracts/operations.js';
 
-/** Adds origins to the comma-separated default that follows CORS_ORIGINS in code mixstack wrote earlier. Null when there is none. */
+/** Adds origins to the comma-separated default that follows CORS_ORIGINS in code joinends wrote earlier. Null when there is none. */
 export function addOrigins(source: string, origins: string[]): string | null {
   const found = /(CORS_ORIGINS['"]?\)?(?: \?\?|,) (['"]))([^'"]*)\2/.exec(source);
   if (!found) return null;

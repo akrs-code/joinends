@@ -88,7 +88,7 @@ const files: GeneratorStrategy = {
           );
         }
         if (store === 'sql') operations.push(migrate());
-        if (store === 'none') operations.push({ kind: 'note', level: 'todo', text: `${p.file('router')} answers 501 until you write its functions. Add a database first with "mixstack add db:..." to get working ones.` });
+        if (store === 'none') operations.push({ kind: 'note', level: 'todo', text: `${p.file('router')} answers 501 until you write its functions. Add a database first with "joinends add db:..." to get working ones.` });
     }
     return operations;
   },

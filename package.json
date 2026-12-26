@@ -1,6 +1,6 @@
 {
-  "name": "mixstack",
-  "version": "0.7.0",
+  "name": "joinends",
+  "version": "0.8.0",
   "description": "Set up polyglot projects: pick a frontend, pick a backend, wire databases, SDKs and AI skills.",
   "keywords": [
     "cli",
@@ -20,17 +20,17 @@
     "spring-boot"
   ],
   "license": "Apache-2.0",
-  "homepage": "https://github.com/akrs-code/mixstack#readme",
+  "homepage": "https://github.com/akrs-code/joinends#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/akrs-code/mixstack.git"
+    "url": "git+https://github.com/akrs-code/joinends.git"
   },
   "bugs": {
-    "url": "https://github.com/akrs-code/mixstack/issues"
+    "url": "https://github.com/akrs-code/joinends/issues"
   },
   "type": "module",
   "bin": {
-    "mixstack": "dist/index.mjs"
+    "joinends": "dist/index.mjs"
   },
   "files": [
     "dist",

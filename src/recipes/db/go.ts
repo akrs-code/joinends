@@ -56,7 +56,7 @@ const openIn = (close: string, extra: string[] = []) => async (ctx: AppContext):
       label: 'connect to the database',
       apply(current) {
         if (current.includes('database.Open()')) return { status: 'already-applied' };
-        return importing(insertAtAnchor(current, 'mixstack:setup', `db, err := database.Open()\nif err != nil {\n\treturn err\n}\ndefer ${close}`), [`${module}/internal/database`, ...extra]);
+        return importing(insertAtAnchor(current, 'joinends:setup', `db, err := database.Open()\nif err != nil {\n\treturn err\n}\ndefer ${close}`), [`${module}/internal/database`, ...extra]);
       },
     },
     goTidy(ctx),

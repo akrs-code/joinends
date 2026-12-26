@@ -51,7 +51,7 @@ const railsGenerate: GeneratorStrategy = {
   supports: async () => true,
   async plan(req, ctx): Promise<Operation[]> {
     if (req.feature) throw new UsageError('Rails keeps each kind of code in one folder, so --feature does not apply.');
-    if (req.kind === 'module') throw new UsageError('Rails has no modules of the kind mixstack generates.', 'Generate a resource instead.');
+    if (req.kind === 'module') throw new UsageError('Rails has no modules of the kind joinends generates.', 'Generate a resource instead.');
     if (req.kind === 'service') {
       const name = snake(req.name);
       return [{ kind: 'write', path: join(ctx.appDir, 'app', 'services', `${name}_service.rb`), content: `class ${pascal(req.name)}Service\n  def call\n  end\nend\n`, ifExists: 'skip' }];

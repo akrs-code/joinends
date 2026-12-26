@@ -67,7 +67,7 @@ export async function ensureDir(path: string): Promise<string[]> {
 }
 
 export async function writeAtomic(path: string, data: string | Uint8Array): Promise<void> {
-  const temp = `${path}.mixstack-tmp`;
+  const temp = `${path}.joinends-tmp`;
   await writeFile(temp, data);
   await rename(temp, path);
 }

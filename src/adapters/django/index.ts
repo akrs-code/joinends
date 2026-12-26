@@ -138,8 +138,8 @@ export const django: FrameworkAdapter = {
       portFixed: false,
       warnings: [
         ...(await uvWarnings(ctx, dir)),
-        ...(version && version !== '6' ? [`uses Django ${version}. mixstack is tested with Django 6, so check what "mixstack add" installs.`] : []),
-        ...(packages.has('djangorestframework') ? [] : ['does not use Django REST framework, which "mixstack generate" builds on. Run "uv add djangorestframework" there and add "rest_framework" to INSTALLED_APPS.']),
+        ...(version && version !== '6' ? [`uses Django ${version}. joinends is tested with Django 6, so check what "joinends add" installs.`] : []),
+        ...(packages.has('djangorestframework') ? [] : ['does not use Django REST framework, which "joinends generate" builds on. Run "uv add djangorestframework" there and add "rest_framework" to INSTALLED_APPS.']),
       ],
     };
   },

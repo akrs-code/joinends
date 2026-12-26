@@ -85,7 +85,7 @@ export const springGenerators: GeneratorStrategy[] = [
               : []),
             await write('Controller', store === 'none' ? 'UnwrittenController' : 'Controller'),
             ...(req.tests ? [await write('ControllerTests', store === 'none' ? 'UnwrittenControllerTests' : 'ControllerTests', 'test')] : []),
-            ...(store === 'none' ? [{ kind: 'note' as const, level: 'todo' as const, text: `${cls}Controller answers 501 until you write its methods. Add a database first with "mixstack add db:..." to get working ones.` }] : []),
+            ...(store === 'none' ? [{ kind: 'note' as const, level: 'todo' as const, text: `${cls}Controller answers 501 until you write its methods. Add a database first with "joinends add db:..." to get working ones.` }] : []),
           ];
       }
     },

@@ -69,9 +69,9 @@ export interface FrameworkAdapter {
   devScript?(ctx: AppContext): string;
   /** Whether the app's dependencies are installed, and the command that installs them. */
   dependencies(ctx: AppContext): Promise<{ installed: boolean; install: string }>;
-  /** Installs the app on a clean Linux machine and runs its tests, for `mixstack add ci`. */
+  /** Installs the app on a clean Linux machine and runs its tests, for `joinends add ci`. */
   ci(ctx: AppContext, opts: { extensions: string[] }): Promise<CiStep[]>;
-  /** Recognises an existing app in a folder, for `mixstack adopt`. */
+  /** Recognises an existing app in a folder, for `joinends adopt`. */
   detect(ctx: PlanContext, dir: string): Promise<DetectedApp | null>;
   /** What an existing app needs before the generators work in it. */
   adopt?(ctx: AppContext): Promise<Operation[]>;
@@ -86,7 +86,7 @@ export interface FrameworkAdapter {
   };
   /** Present when this app can call an API from the browser. */
   readonly asClient?: { use(ctx: AppContext, apiUrl: string): Promise<Operation[]> };
-  /** Skill installers that ship with the framework, by the name used in `mixstack skill add native:<name>`. */
+  /** Skill installers that ship with the framework, by the name used in `joinends skill add native:<name>`. */
   readonly nativeSkills?: Record<string, NativeSkill>;
   /** Recipes assume the default layout; this moves their paths for apps laid out differently. */
   mapPath?(ctx: AppContext, path: string): Promise<string>;

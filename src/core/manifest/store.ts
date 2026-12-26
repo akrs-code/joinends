@@ -5,7 +5,7 @@ import { ManifestSchema, type App, type Manifest } from '../contracts/manifest.j
 import type { Operation } from '../contracts/operations.js';
 import { UserError, UsageError } from '../errors.js';
 
-export const MANIFEST_FILE = 'mixstack.json';
+export const MANIFEST_FILE = 'joinends.json';
 
 export function parseManifest(text: string, file: string): Manifest {
   let data: unknown;
@@ -22,7 +22,7 @@ export function parseManifest(text: string, file: string): Manifest {
   return parsed.data;
 }
 
-/** Looks for mixstack.json in the folder and its parents. */
+/** Looks for joinends.json in the folder and its parents. */
 export async function loadManifest(cwd: string): Promise<{ root: string; manifest: Manifest }> {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
     const file = join(dir, MANIFEST_FILE);
@@ -33,10 +33,10 @@ export async function loadManifest(cwd: string): Promise<{ root: string; manifes
     if (text !== null) return { root: dir, manifest: parseManifest(text, file) };
     if (dirname(dir) === dir) break;
   }
-  throw new UserError(`No ${MANIFEST_FILE} found here or in any parent folder.`, 'Run "mixstack init" first, or pass --cwd.');
+  throw new UserError(`No ${MANIFEST_FILE} found here or in any parent folder.`, 'Run "joinends init" first, or pass --cwd.');
 }
 
-/** The same context with mixstack.json as it is now, because earlier groups of a run may have changed it. */
+/** The same context with joinends.json as it is now, because earlier groups of a run may have changed it. */
 export async function refreshed<T extends PlanContext>(ctx: T): Promise<T> {
   const text = await ctx.read(join(ctx.root, MANIFEST_FILE));
   return text === null ? ctx : { ...ctx, manifest: parseManifest(text, MANIFEST_FILE) };

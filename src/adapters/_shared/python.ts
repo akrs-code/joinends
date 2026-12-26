@@ -57,10 +57,10 @@ export async function pythonDependencies(ctx: AppContext): Promise<{ installed: 
   return { installed: await ctx.exists(join(ctx.appDir, '.venv')), install: 'uv sync' };
 }
 
-/** What `mixstack adopt` says about a Python app that uv does not manage yet. */
+/** What `joinends adopt` says about a Python app that uv does not manage yet. */
 export async function uvWarnings(ctx: PlanContext, dir: string): Promise<string[]> {
   if (await ctx.exists(join(dir, 'pyproject.toml'))) return [];
-  return ['is not managed by uv, which mixstack uses for Python. In its folder, run "uv init --bare" and "uv add -r requirements.txt" first.'];
+  return ['is not managed by uv, which joinends uses for Python. In its folder, run "uv init --bare" and "uv add -r requirements.txt" first.'];
 }
 
 export const PYTHON_IGNORES = ['__pycache__/', '*.py[cod]', '.venv/', '.pytest_cache/', '.env', '.env.*', '!.env.example', '.DS_Store'];

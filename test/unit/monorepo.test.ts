@@ -15,8 +15,8 @@ import { parseGithub } from '../../src/skills/github.js';
 
 let root: string;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'mixstack mono '));
-  process.env['MIXSTACK_STATE_DIR'] = join(root, '.state');
+  root = await mkdtemp(join(tmpdir(), 'joinends mono '));
+  process.env['JOINENDS_STATE_DIR'] = join(root, '.state');
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
@@ -94,7 +94,7 @@ describe('GitHub addresses of skills', () => {
     ['https://github.com/acme/skills/tree/main/a/b', { repo: 'acme/skills', subdir: 'a/b', ref: 'main' }],
     ['https://github.com/acme/skills/blob/main/a/SKILL.md', { repo: 'acme/skills', subdir: 'a', ref: 'main' }],
   ])('%s', (input, expected) => expect(parseGithub(input)).toEqual({ kind: 'github', ...expected }));
-  it('leaves folders on this computer to the caller', () => expect([parseGithub('./skills/a'), parseGithub('mixstack-project')]).toEqual([null, null]));
+  it('leaves folders on this computer to the caller', () => expect([parseGithub('./skills/a'), parseGithub('joinends-project')]).toEqual([null, null]));
   it.each(['https://example.com/a/b', 'acme/skills/../../x', 'acme/skills#--upload-pack=x'])('refuses %s', (input) => expect(() => parseGithub(input)).toThrow());
 });
 

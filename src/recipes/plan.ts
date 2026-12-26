@@ -22,7 +22,7 @@ export async function planRecipe(
   if (recipe.kind === 'database') {
     const other = Object.keys(ctx.app.recipes).find((id) => id.startsWith('db:') && id !== recipe.id);
     if (other) {
-      throw new UsageError(`${ctx.app.id} already uses ${other}.`, 'Switching databases is not automated. Undo the first one with "mixstack rollback", or change the files by hand.');
+      throw new UsageError(`${ctx.app.id} already uses ${other}.`, 'Switching databases is not automated. Undo the first one with "joinends rollback", or change the files by hand.');
     }
   }
 

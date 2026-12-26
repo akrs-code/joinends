@@ -11,7 +11,7 @@ import { pytestCi } from '../_shared/ci.js';
 import { addUvPackages, PYTHON_IGNORES, pythonDependencies, pythonPackages, pythonRequirements, uvWarnings, uvName } from '../_shared/python.js';
 import { fastapiGenerators } from './generators.js';
 
-export const ROUTE_ANCHOR = 'mixstack:routes';
+export const ROUTE_ANCHOR = 'joinends:routes';
 
 export interface FastApiLayout {
   /** File with the FastAPI object, relative to the app. */

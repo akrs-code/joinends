@@ -1,6 +1,6 @@
 import type { PatchResult } from '../contracts/operations.js';
 
-/** Inserts code above an anchor comment such as `// mixstack:routes`. `after` goes between the two. */
+/** Inserts code above an anchor comment such as `// joinends:routes`. `after` goes between the two. */
 export function insertAtAnchor(source: string, anchor: string, insert: string, opts: { after?: string } = {}): PatchResult {
   const lines = source.split('\n');
   const wanted = insert.trim();
@@ -14,9 +14,9 @@ export function insertAtAnchor(source: string, anchor: string, insert: string, o
   return { status: 'changed', content: lines.join('\n') };
 }
 
-/** Replaces the text between mixstack markers in a file the user also edits. Markdown unless `comment` is given. */
+/** Replaces the text between joinends markers in a file the user also edits. Markdown unless `comment` is given. */
 export function replaceManagedBlock(source: string, body: string, opts: { addIfMissing: boolean; comment?: '#' }): PatchResult {
-  const [START, END] = opts.comment ? [`${opts.comment} mixstack:start`, `${opts.comment} mixstack:end`] : ['<!-- mixstack:start -->', '<!-- mixstack:end -->'];
+  const [START, END] = opts.comment ? [`${opts.comment} joinends:start`, `${opts.comment} joinends:end`] : ['<!-- joinends:start -->', '<!-- joinends:end -->'];
   const block = `${START}\n${body.trim()}\n${END}`;
   const start = source.indexOf(START);
   const end = source.indexOf(END);
@@ -27,7 +27,7 @@ export function replaceManagedBlock(source: string, body: string, opts: { addIfM
   if (!opts.addIfMissing || start >= 0 || end >= 0) {
     return {
       status: 'cannot-apply',
-      reason: 'the mixstack:start and mixstack:end markers were removed',
+      reason: 'the joinends:start and joinends:end markers were removed',
       manualStep: `Put this block back where you want it:\n${block}`,
     };
   }

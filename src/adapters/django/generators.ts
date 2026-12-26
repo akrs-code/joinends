@@ -170,7 +170,7 @@ const register: GeneratorStrategy = {
           apply(current) {
             const line = `router.register("${n.route}", ${cls})`;
             if (current.includes(line)) return { status: 'already-applied' };
-            if (!current.includes('\nurlpatterns = router.urls')) return { status: 'cannot-apply', reason: 'it does not use a router the way mixstack writes it', manualStep: `Register ${cls} at "${n.route}".` };
+            if (!current.includes('\nurlpatterns = router.urls')) return { status: 'cannot-apply', reason: 'it does not use a router the way joinends writes it', manualStep: `Register ${cls} at "${n.route}".` };
             const next = current.replace(/\n+urlpatterns = router\.urls/, () => `\n${line}\n\nurlpatterns = router.urls`);
             return { status: 'changed', content: addImport(next, '.views', cls) };
           },

@@ -13,11 +13,11 @@ import { dockerLogin } from '../../src/layouts/docker.js';
 
 let root: string;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'mixstack presets '));
-  process.env['MIXSTACK_PRESET_DIR'] = join(root, 'presets');
+  root = await mkdtemp(join(tmpdir(), 'joinends presets '));
+  process.env['JOINENDS_PRESET_DIR'] = join(root, 'presets');
 });
 afterEach(async () => {
-  delete process.env['MIXSTACK_PRESET_DIR'];
+  delete process.env['JOINENDS_PRESET_DIR'];
   await rm(root, { recursive: true, force: true });
 });
 
@@ -84,7 +84,7 @@ describe('GitHub workflow', () => {
     expect(text).toMatch(/permissions:\n {2}contents: read/);
     expect(await workflow(project({ ci: true }, vue, express, go), text)).toBe('already-applied');
     // What the user adds around the block stays.
-    expect(await workflow(project({ ci: true }, vue), `# mine\n${text}`)).toMatch(/^# mine\n# mixstack:start/);
+    expect(await workflow(project({ ci: true }, vue), `# mine\n${text}`)).toMatch(/^# mine\n# joinends:start/);
   });
   it('installs a shared workspace from the root', async () => {
     await mkdir(join(root, 'apps/web'), { recursive: true });

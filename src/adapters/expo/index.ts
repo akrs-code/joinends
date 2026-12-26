@@ -24,7 +24,7 @@ const syncSkills = async (ctx: AppContext): Promise<Operation[]> => [
     touches: ['.claude', '.agents', 'AGENTS.md', 'package.json'].map((p) => join(ctx.appDir, p)),
     expect: 'links the skills that ship with the installed Expo packages',
   },
-  { kind: 'note', level: 'info', text: 'Expo links the skills that come with your installed packages. A new app may have none yet. Run "mixstack skill update" after you add packages.' },
+  { kind: 'note', level: 'info', text: 'Expo links the skills that come with your installed packages. A new app may have none yet. Run "joinends skill update" after you add packages.' },
 ];
 
 /** The template's tab bar only opens screens it lists. Apps with another layout find the screen by its path. */
@@ -108,7 +108,7 @@ export const expo: FrameworkAdapter = {
       role: 'mobile',
       port: port ? Number(port) : DEFAULT_PORT,
       portFixed: false,
-      warnings: [...found.warnings, ...(router ? [] : ['does not use Expo Router, so the sample page from "mixstack connect" will not show up as a screen.'])],
+      warnings: [...found.warnings, ...(router ? [] : ['does not use Expo Router, so the sample page from "joinends connect" will not show up as a screen.'])],
     };
   },
 

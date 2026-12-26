@@ -63,12 +63,12 @@ describe('Express', () => {
 
   it('puts routes before the handler for unknown addresses', () => {
     const next = once(app, expressAnchor);
-    expect(next.indexOf('mixstack:routes')).toBeGreaterThan(next.indexOf('home'));
-    expect(next.indexOf('mixstack:routes')).toBeLessThan(next.indexOf('404'));
+    expect(next.indexOf('joinends:routes')).toBeGreaterThan(next.indexOf('home'));
+    expect(next.indexOf('joinends:routes')).toBeLessThan(next.indexOf('404'));
   });
   it('puts routes before the start of the server when there is no such handler', () => {
     const next = once(app.replace(/server\.use[^]*?\}\);\n\n/, ''), expressAnchor);
-    expect(next.indexOf('mixstack:routes')).toBeLessThan(next.indexOf('server.listen'));
+    expect(next.indexOf('joinends:routes')).toBeLessThan(next.indexOf('server.listen'));
   });
   it('allows origins once, and leaves an existing setup alone', () => {
     const next = once(app, (s) => expressOrigins(s, [web]));
@@ -101,7 +101,7 @@ describe('Go', () => {
     expect(wrapHandler('package main', 'allowOrigins', 'mux').status).toBe('cannot-apply');
   });
   it('adds the marker below the router', () => {
-    expect(once(main, goAnchor)).toMatch(/NewServeMux\(\)\n\t\/\/ .*mixstack:routes\n/);
+    expect(once(main, goAnchor)).toMatch(/NewServeMux\(\)\n\t\/\/ .*joinends:routes\n/);
   });
 });
 

@@ -26,14 +26,14 @@ export function parseGithub(input: string): GithubSource | null {
   const at = ref ?? link;
   const repo = `${owner}/${name?.replace(/\.git$/, '')}`;
   if (!owner || !name || !/^[\w.-]+\/[\w.-]+$/.test(repo) || folders.includes('..') || (at !== undefined && !/^[\w][\w./-]*$/.test(at))) {
-    throw new UsageError(`"${input}" is not a GitHub address mixstack understands.`, FORMS);
+    throw new UsageError(`"${input}" is not a GitHub address joinends understands.`, FORMS);
   }
   return { kind: 'github', repo, ...(at ? { ref: at } : {}), ...(folders.length > 0 ? { subdir: folders.join('/') } : {}) };
 }
 
 /** Downloads one version of a repository to a temporary folder, passes it on, and deletes it again. */
 export async function withCheckout<T>(source: GithubSource, use: (dir: string, commit: string) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), 'mixstack-skill-'));
+  const dir = await mkdtemp(join(tmpdir(), 'joinends-skill-'));
   const git = async (...args: string[]): Promise<string> => {
     // Never wait for a password: a repository that does not exist asks for one.
     const result = await runProcess('git', args, { cwd: dir, env: { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }, signal: AbortSignal.timeout(120_000) });

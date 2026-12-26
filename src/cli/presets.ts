@@ -30,7 +30,7 @@ export const PresetSchema = z.strictObject({
 });
 export type Preset = z.infer<typeof PresetSchema>;
 
-const folder = (): string => process.env['MIXSTACK_PRESET_DIR'] ?? join(homedir(), '.mixstack', 'presets');
+const folder = (): string => process.env['JOINENDS_PRESET_DIR'] ?? join(homedir(), '.joinends', 'presets');
 
 export function presetFile(name: string): string {
   if (!Slug.safeParse(name).success) throw new UsageError(`"${name}" cannot be used as a preset name.`, 'Use lower-case letters, digits and dashes, starting with a letter.');
@@ -53,7 +53,7 @@ function parse(text: string, file: string): Preset {
     throw new UserError(`${file} is not valid JSON: ${(error as Error).message}`);
   }
   const parsed = PresetSchema.safeParse(data);
-  if (!parsed.success) throw new UserError(`${file} is not a preset mixstack can read:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n')}`);
+  if (!parsed.success) throw new UserError(`${file} is not a preset joinends can read:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n')}`);
   return parsed.data;
 }
 
@@ -64,7 +64,7 @@ export async function loadPreset(given: string, cwd: string): Promise<Preset> {
   const text = await readText(file);
   if (text !== null) return parse(text, file);
   const names = await presetNames();
-  throw new UsageError(isFile ? `${file} does not exist.` : `There is no preset called "${given}".`, names.length > 0 ? `Saved presets: ${names.join(', ')}` : 'Save one with "mixstack preset save <name>" in a project.');
+  throw new UsageError(isFile ? `${file} does not exist.` : `There is no preset called "${given}".`, names.length > 0 ? `Saved presets: ${names.join(', ')}` : 'Save one with "joinends preset save <name>" in a project.');
 }
 
 export async function savePreset(name: string, preset: Preset): Promise<string> {

@@ -94,7 +94,7 @@ export async function add(ui: Ui, id: string, opts: { app?: string; replaceEnv?:
     const other = manifest.apps.find(supported);
     throw new UsageError(
       `${named.id} runs on the user's device, so a database password in it would be public.`,
-      other ? `Add the database to the backend instead: mixstack add ${id} --app ${other.id}` : 'Add a backend for the database, and call it from this app.',
+      other ? `Add the database to the backend instead: joinends add ${id} --app ${other.id}` : 'Add a backend for the database, and call it from this app.',
     );
   }
   const app = await chooseApp(ui, manifest, opts.app, supported);
@@ -121,7 +121,7 @@ export async function add(ui: Ui, id: string, opts: { app?: string; replaceEnv?:
         title: `Add ${recipe.title} to ${app.id} (${adapter.displayName})`,
         plan: async (): Promise<Operation[]> => [
           ...(await planRecipe(recipe, impl, adapter, appContext(ctx, app), { replaceEnv })),
-          ...(recipe.kind === 'database' && (await ctx.read(join(root, 'AGENTS.md')))?.includes('mixstack:start') ? [agentsOperation(ctx, registry, { addIfMissing: false })] : []),
+          ...(recipe.kind === 'database' && (await ctx.read(join(root, 'AGENTS.md')))?.includes('joinends:start') ? [agentsOperation(ctx, registry, { addIfMissing: false })] : []),
           ...(recipe.kind === 'database' ? composeOperation(ctx) : []),
           ...(recipe.kind === 'database' ? (await ciOperations(ctx, registry)).filter((o) => o.kind !== 'note') : []),
         ],
@@ -132,7 +132,7 @@ export async function add(ui: Ui, id: string, opts: { app?: string; replaceEnv?:
 
 /** Docker and CI belong to the whole project, so they are not recipes for one app. */
 async function addTool(ui: Ui, id: 'docker' | 'ci', root: string, before: Manifest, opts: { app?: string; install: boolean }): Promise<void> {
-  if (opts.app) throw new UsageError(`"mixstack add ${id}" is for the whole project, so --app does not apply.`);
+  if (opts.app) throw new UsageError(`"joinends add ${id}" is for the whole project, so --app does not apply.`);
   const manifest: Manifest = { ...before, layout: { ...before.layout, ...(id === 'docker' ? { compose: true } : { ci: true }) } };
   const ctx = planContext(root, manifest);
   const login = id === 'docker' ? await dockerLogin(ctx, registry) : [];
@@ -149,7 +149,7 @@ async function addTool(ui: Ui, id: 'docker' | 'ci', root: string, before: Manife
           manifestOperation(root, `record ${id}`, (m) => void Object.assign(m.layout, manifest.layout)),
           ...login,
           ...(id === 'docker' ? [...composeOperation(ctx), ...(await taskFile(ctx, registry))] : await ciOperations(ctx, registry)),
-          ...((await ctx.read(join(root, 'AGENTS.md')))?.includes('mixstack:start') ? [agentsOperation(ctx, registry, { addIfMissing: false })] : []),
+          ...((await ctx.read(join(root, 'AGENTS.md')))?.includes('joinends:start') ? [agentsOperation(ctx, registry, { addIfMissing: false })] : []),
           ...(missing ? [{ kind: 'note' as const, level: 'todo' as const, text: 'Install Docker first. It was not found on this computer:', url: 'https://docs.docker.com/get-started/get-docker/' }] : []),
         ],
       },
@@ -249,9 +249,9 @@ export async function rollback(ui: Ui): Promise<void> {
   const cwd = cwdOf(ui);
   const root = (await Journal.open(cwd)) ? cwd : await loadManifest(cwd).then((m) => m.root, () => cwd);
   const journal = await Journal.open(root);
-  if (!journal || journal.data.entries.length === 0) throw new UserError('There is nothing to roll back here.', 'Only the most recent mixstack command in a project can be undone.');
-  if (ui.options.dryRun) return ui.line(`Would undo "mixstack ${journal.data.command}" from ${journal.data.startedAt}. Nothing was changed.`);
-  if (!(await ui.confirm(`Undo "mixstack ${journal.data.command}" from ${new Date(journal.data.startedAt).toLocaleString()}?`, true))) return;
+  if (!journal || journal.data.entries.length === 0) throw new UserError('There is nothing to roll back here.', 'Only the most recent joinends command in a project can be undone.');
+  if (ui.options.dryRun) return ui.line(`Would undo "joinends ${journal.data.command}" from ${journal.data.startedAt}. Nothing was changed.`);
+  if (!(await ui.confirm(`Undo "joinends ${journal.data.command}" from ${new Date(journal.data.startedAt).toLocaleString()}?`, true))) return;
   const report = await journal.undo();
   await journal.discard();
   printUndo(ui, report);

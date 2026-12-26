@@ -88,7 +88,7 @@ export class Executor {
           }),
         );
         if (result.canceled) throw new AbortedError();
-        if (result.missing) throw new UserError(`"${op.bin}" was not found.`, 'Run "mixstack doctor" to see how to install it.');
+        if (result.missing) throw new UserError(`"${op.bin}" was not found.`, 'Run "joinends doctor" to see how to install it.');
         if (result.code !== 0) {
           // Composer ends its errors with a long list of every PHP settings file.
           const lines = result.output.trim().split('\n').filter((l) => !/^\s+- .*\.ini$/.test(l));

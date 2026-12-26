@@ -22,7 +22,7 @@ export interface JournalData {
   command: string;
   startedAt: string;
   status: 'running' | 'failed' | 'done';
-  /** Lets `mixstack resume` plan the same init again. */
+  /** Lets `joinends resume` plan the same init again. */
   request?: unknown;
   completedGroups: string[];
   entries: JournalEntry[];
@@ -37,7 +37,7 @@ export interface UndoReport {
 }
 
 /**
- * Lives outside the project (~/.mixstack/state), because init needs an empty target
+ * Lives outside the project (~/.joinends/state), because init needs an empty target
  * folder and backups may contain an .env file that must never be committed.
  */
 export class Journal {
@@ -47,7 +47,7 @@ export class Journal {
   ) {}
 
   static dirFor(root: string): string {
-    const base = process.env['MIXSTACK_STATE_DIR'] ?? join(homedir(), '.mixstack', 'state');
+    const base = process.env['JOINENDS_STATE_DIR'] ?? join(homedir(), '.joinends', 'state');
     return join(base, hash(resolve(root)).slice(0, 16));
   }
 
