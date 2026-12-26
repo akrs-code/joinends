@@ -1,6 +1,8 @@
 name: Publish
 
-# Runs when you publish a GitHub release. npm trusts this file, so no password is stored:
+# Runs when you publish a GitHub release. It stages the new version on npm, and a maintainer then
+# approves it there: https://docs.npmjs.com/staged-publishing
+# npm trusts this file, so no password is stored:
 # https://docs.npmjs.com/trusted-publishers
 on:
   release:
@@ -55,4 +57,6 @@ jobs:
       - if: steps.check.outputs.publish == 'true'
         run: npm test
       - if: steps.check.outputs.publish == 'true'
-        run: npm publish
+        run: |
+          npm stage publish
+          echo "::notice::Approve the new version under Staged Packages on npmjs.com. Until then, it is not public."
