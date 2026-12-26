@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { goModule, goTidy } from '../../adapters/_shared/go.js';
+import { importExtension } from '../../adapters/_shared/js.js';
 import { environmentValue } from '../../adapters/angular/index.js';
 import { configFile } from '../../adapters/django/index.js';
 import { layoutOf } from '../../adapters/fastapi/index.js';
-import { importExtension } from '../../adapters/_shared/js.js';
 import { DOTENV } from '../../adapters/rails/index.js';
 import { PROPERTIES } from '../../adapters/spring/index.js';
 import type { AppContext } from '../../core/contracts/adapter.js';
@@ -11,16 +11,36 @@ import type { Operation, PatchResult } from '../../core/contracts/operations.js'
 import type { RecipeInput } from '../../core/contracts/recipe.js';
 import { addProperties } from '../../core/patch/properties.js';
 import { renderTemplate } from '../../core/template.js';
-import { angularConfig, djangoSettings, expressApp, fastapiMain, goFail, goMain, importFirst, laravelApp, nestModule, nextConfig, nuxtConfig, svelteConfig, vueMain } from './sentry-patches.js';
+import {
+  angularConfig,
+  djangoSettings,
+  expressApp,
+  fastapiMain,
+  goFail,
+  goMain,
+  importFirst,
+  laravelApp,
+  nestModule,
+  nextConfig,
+  nuxtConfig,
+  svelteConfig,
+  vueMain,
+} from './sentry-patches.js';
 
 const GUIDES = 'https://docs.sentry.io/platforms';
 const verifiedOn = '2026-12-26';
 /** A DSN only allows sending reports, so it may be public. */
 const dsn = { key: 'SENTRY_DSN', comment: 'From your Sentry project: Settings > Client Keys (DSN). Not a secret.' };
-const sourceMaps = (guide: string): string => `The browser code in reports is minified until you upload source maps: ${GUIDES}/${guide}/sourcemaps/`;
+const sourceMaps = (guide: string): string =>
+  `The browser code in reports is minified until you upload source maps: ${GUIDES}/${guide}/sourcemaps/`;
 const copy = (key: string): string => `Copy ${key} into .env. Errors that nothing catches are then reported.`;
 
-const change = (ctx: AppContext, file: string, label: string, apply: (current: string) => PatchResult): Operation => ({ kind: 'patch', path: join(ctx.appDir, ...file.split('/')), label, apply });
+const change = (ctx: AppContext, file: string, label: string, apply: (current: string) => PatchResult): Operation => ({
+  kind: 'patch',
+  path: join(ctx.appDir, ...file.split('/')),
+  label,
+  apply,
+});
 const REPORT = 'report errors to Sentry';
 /** The first of these files that exists. A new project gets the first one. */
 async function pick(ctx: AppContext, files: string[]): Promise<string> {
@@ -73,7 +93,10 @@ export const sentry: RecipeInput = {
       target: { ecosystem: 'js', frameworks: ['angular'] },
       packages: { runtime: ['@sentry/angular@^11'] },
       files: [{ template: 'sentry/angular.ts.ejs', to: 'src/integrations/sentry/index.ts' }],
-      nextSteps: ['Set sentryDsn in the two files in src/environments. Errors that nothing catches are then reported.', sourceMaps('javascript/guides/angular')],
+      nextSteps: [
+        'Set sentryDsn in the two files in src/environments. Errors that nothing catches are then reported.',
+        sourceMaps('javascript/guides/angular'),
+      ],
       docsUrl: `${GUIDES}/javascript/guides/angular/manual-setup/`,
       verifiedOn,
     },
@@ -106,7 +129,10 @@ export const sentry: RecipeInput = {
       packages: { runtime: ['@sentry/react-native@~8.28.1'], allowBuilds: ['@sentry/cli'] },
       files: [{ template: 'sentry/expo.ts.ejs', to: 'src/integrations/sentry/index.ts' }],
       env: [{ ...dsn, exposure: 'client' }],
-      nextSteps: [copy('EXPO_PUBLIC_SENTRY_DSN'), `To see your own code in the reports of a published app, set up source maps: ${GUIDES}/react-native/manual-setup/expo/`],
+      nextSteps: [
+        copy('EXPO_PUBLIC_SENTRY_DSN'),
+        `To see your own code in the reports of a published app, set up source maps: ${GUIDES}/react-native/manual-setup/expo/`,
+      ],
       docsUrl: `${GUIDES}/react-native/manual-setup/expo/`,
       verifiedOn,
     },
@@ -193,10 +219,19 @@ export const sentry: RecipeInput = {
     },
   ],
   hooks: {
-    'nextjs-sentry': async (ctx) => [change(ctx, await pick(ctx, ['next.config.ts', 'next.config.mjs', 'next.config.js']), 'add Sentry', nextConfig)],
+    'nextjs-sentry': async (ctx) => [
+      change(ctx, await pick(ctx, ['next.config.ts', 'next.config.mjs', 'next.config.js']), 'add Sentry', nextConfig),
+    ],
     'react-sentry': async (ctx) => [
-      { kind: 'write', path: join(ctx.appDir, 'src', 'integrations', 'sentry', 'index.ts'), content: await renderTemplate('sentry/browser.ts.ejs', { sdk: '@sentry/react', env: 'import.meta.env.VITE_' }), ifExists: 'skip' },
-      change(ctx, await pick(ctx, ['src/main.tsx', 'src/main.jsx']), REPORT, (s) => importFirst(s, './integrations/sentry')),
+      {
+        kind: 'write',
+        path: join(ctx.appDir, 'src', 'integrations', 'sentry', 'index.ts'),
+        content: await renderTemplate('sentry/browser.ts.ejs', { sdk: '@sentry/react', env: 'import.meta.env.VITE_' }),
+        ifExists: 'skip',
+      },
+      change(ctx, await pick(ctx, ['src/main.tsx', 'src/main.jsx']), REPORT, (s) =>
+        importFirst(s, './integrations/sentry'),
+      ),
     ],
     'vue-sentry': async (ctx) => [change(ctx, await pick(ctx, ['src/main.ts', 'src/main.js']), REPORT, vueMain)],
     'angular-sentry': async (ctx) => [
@@ -210,32 +245,65 @@ export const sentry: RecipeInput = {
     'sveltekit-sentry': async (ctx) => [
       change(ctx, await pick(ctx, ['vite.config.ts', 'vite.config.js']), 'add Sentry', svelteConfig),
       ...(await Promise.all(
-        [['svelte-client', 'hooks.client.ts'], ['svelte-server', 'hooks.server.ts']].map(
-          async ([template, file]): Promise<Operation> => ({ kind: 'write', path: join(ctx.appDir, 'src', file ?? ''), content: await renderTemplate(`sentry/${template}.ts.ejs`, {}), ifExists: 'skip' }),
+        [
+          ['svelte-client', 'hooks.client.ts'],
+          ['svelte-server', 'hooks.server.ts'],
+        ].map(
+          async ([template, file]): Promise<Operation> => ({
+            kind: 'write',
+            path: join(ctx.appDir, 'src', file ?? ''),
+            content: await renderTemplate(`sentry/${template}.ts.ejs`, {}),
+            ifExists: 'skip',
+          }),
         ),
       )),
     ],
-    'expo-sentry': async (ctx) => [change(ctx, await pick(ctx, ['src/app/_layout.tsx', 'app/_layout.tsx']), REPORT, (s) => importFirst(s, '../integrations/sentry'))],
+    'expo-sentry': async (ctx) => [
+      change(ctx, await pick(ctx, ['src/app/_layout.tsx', 'app/_layout.tsx']), REPORT, (s) =>
+        importFirst(s, '../integrations/sentry'),
+      ),
+    ],
     'nestjs-sentry': async (ctx) => {
       const ext = await importExtension(ctx);
-      return [change(ctx, 'src/main.ts', REPORT, (s) => importFirst(s, `./instrument${ext}`)), change(ctx, 'src/app.module.ts', REPORT, nestModule)];
+      return [
+        change(ctx, 'src/main.ts', REPORT, (s) => importFirst(s, `./instrument${ext}`)),
+        change(ctx, 'src/app.module.ts', REPORT, nestModule),
+      ];
     },
     'express-sentry': async (ctx) => {
       const ext = await importExtension(ctx);
-      return [change(ctx, 'src/index.ts', REPORT, (s) => importFirst(s, `./instrument${ext}`)), change(ctx, await pick(ctx, ['src/app.ts', 'src/index.ts']), REPORT, expressApp)];
+      return [
+        change(ctx, 'src/index.ts', REPORT, (s) => importFirst(s, `./instrument${ext}`)),
+        change(ctx, await pick(ctx, ['src/app.ts', 'src/index.ts']), REPORT, expressApp),
+      ];
     },
     'laravel-sentry': async (ctx) => [change(ctx, 'bootstrap/app.php', REPORT, laravelApp)],
-    'django-sentry': async (ctx) => [{ kind: 'patch', path: await configFile(ctx, 'settings.py'), label: REPORT, apply: djangoSettings }],
+    'django-sentry': async (ctx) => [
+      { kind: 'patch', path: await configFile(ctx, 'settings.py'), label: REPORT, apply: djangoSettings },
+    ],
     'fastapi-sentry': async (ctx) => {
       const { main, pkg } = await layoutOf(ctx);
       return [change(ctx, main, REPORT, (s) => fastapiMain(s, pkg))];
     },
     'go-sentry': async (ctx) => {
       const module = await goModule(ctx);
-      return [change(ctx, 'main.go', REPORT, (s) => goMain(s, module)), change(ctx, 'internal/web/web.go', REPORT, (s) => goFail(s, module)), goTidy(ctx)];
+      return [
+        change(ctx, 'main.go', REPORT, (s) => goMain(s, module)),
+        change(ctx, 'internal/web/web.go', REPORT, (s) => goFail(s, module)),
+        goTidy(ctx),
+      ];
     },
     'spring-sentry': async (ctx) => [
-      change(ctx, PROPERTIES, REPORT, (s) => addProperties(s, [['sentry.dsn', '${SENTRY_DSN:}'], ['sentry.data-collection.user-info', 'false']], 'Error reports. Without a DSN, this does nothing.')),
+      change(ctx, PROPERTIES, REPORT, (s) =>
+        addProperties(
+          s,
+          [
+            ['sentry.dsn', '${SENTRY_DSN:}'],
+            ['sentry.data-collection.user-info', 'false'],
+          ],
+          'Error reports. Without a DSN, this does nothing.',
+        ),
+      ),
     ],
   },
 };

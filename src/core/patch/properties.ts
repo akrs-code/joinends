@@ -6,5 +6,8 @@ export function addProperties(source: string, settings: [key: string, value: str
   const missing = settings.filter(([key]) => !present.has(key));
   if (missing.length === 0) return { status: 'already-applied' };
   const before = source.trimEnd();
-  return { status: 'changed', content: `${before}${before ? '\n\n' : ''}${comment ? `# ${comment}\n` : ''}${missing.map(([k, v]) => `${k}=${v}\n`).join('')}` };
+  return {
+    status: 'changed',
+    content: `${before}${before ? '\n\n' : ''}${comment ? `# ${comment}\n` : ''}${missing.map(([k, v]) => `${k}=${v}\n`).join('')}`,
+  };
 }

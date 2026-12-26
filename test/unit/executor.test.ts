@@ -1,12 +1,12 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Operation, OperationGroup } from '../../src/core/contracts/operations.js';
 import { Executor } from '../../src/core/executor/executor.js';
-import { findOnPath } from '../../src/core/executor/process.js';
-import { Journal } from '../../src/core/executor/journal.js';
 import { listFiles, toPosix } from '../../src/core/executor/files.js';
+import { Journal } from '../../src/core/executor/journal.js';
+import { findOnPath } from '../../src/core/executor/process.js';
 
 let base: string;
 let root: string;
@@ -17,9 +17,21 @@ beforeEach(async () => {
 });
 afterEach(() => rm(base, { recursive: true, force: true }));
 
-const group = (id: string, ...operations: Operation[]): OperationGroup => ({ id, title: id, plan: async () => operations });
-const node = (code: string, touches: string[], extra: object = {}): Operation => ({ kind: 'run', bin: process.execPath, args: ['-e', code], cwd: root, touches, ...extra });
-const executor = (dryRun = false) => new Executor({ root, dryRun, install: true, reporter: { group: () => {}, start: () => {}, step: () => {} } });
+const group = (id: string, ...operations: Operation[]): OperationGroup => ({
+  id,
+  title: id,
+  plan: async () => operations,
+});
+const node = (code: string, touches: string[], extra: object = {}): Operation => ({
+  kind: 'run',
+  bin: process.execPath,
+  args: ['-e', code],
+  cwd: root,
+  touches,
+  ...extra,
+});
+const executor = (dryRun = false) =>
+  new Executor({ root, dryRun, install: true, reporter: { group: () => {}, start: () => {}, step: () => {} } });
 const tree = async () => (await listFiles(root)).map((f) => toPosix(f.slice(root.length + 1))).sort();
 const file = (name: string) => readFile(join(root, name), 'utf8');
 
@@ -28,7 +40,13 @@ describe('executor and undo', () => {
     const journal = await Journal.start(root, 'test');
     await executor().run(
       [
-        group('a', node(`const fs=require('fs');fs.mkdirSync('app/node_modules/x',{recursive:true});fs.writeFileSync('app/node_modules/x/i.js','1');fs.writeFileSync('app/main.js','1')`, [join(root, 'app')])),
+        group(
+          'a',
+          node(
+            `const fs=require('fs');fs.mkdirSync('app/node_modules/x',{recursive:true});fs.writeFileSync('app/node_modules/x/i.js','1');fs.writeFileSync('app/main.js','1')`,
+            [join(root, 'app')],
+          ),
+        ),
         group('b', { kind: 'write', path: join(root, 'docs', 'a.md'), content: 'x', ifExists: 'fail' }),
       ],
       journal,
@@ -54,7 +72,18 @@ describe('executor and undo', () => {
 
   it('leaves files alone that the user edited afterwards', async () => {
     const journal = await Journal.start(root, 'test');
-    await executor().run([group('a', node(`const fs=require('fs');fs.mkdirSync('app');fs.writeFileSync('app/a','1');fs.writeFileSync('app/b','1')`, [join(root, 'app')]))], journal);
+    await executor().run(
+      [
+        group(
+          'a',
+          node(
+            `const fs=require('fs');fs.mkdirSync('app');fs.writeFileSync('app/a','1');fs.writeFileSync('app/b','1')`,
+            [join(root, 'app')],
+          ),
+        ),
+      ],
+      journal,
+    );
     await writeFile(join(root, 'app', 'a'), 'mine');
     await writeFile(join(root, 'app', 'new'), 'mine too');
     const report = await journal.undo();
@@ -65,7 +94,11 @@ describe('executor and undo', () => {
   it('undoes only the failed group, then finishes without repeating completed ones', async () => {
     const journal = await Journal.start(root, 'test');
     const first = group('first', node(`require('fs').appendFileSync('count','x')`, [join(root, 'count')]));
-    const bad = group('second', { kind: 'write', path: join(root, 'half'), content: '1', ifExists: 'fail' }, node('process.exit(3)', []));
+    const bad = group(
+      'second',
+      { kind: 'write', path: join(root, 'half'), content: '1', ifExists: 'fail' },
+      node('process.exit(3)', []),
+    );
     await expect(executor().run([first, bad], journal)).rejects.toThrow('exit code 3');
     const reopened = await Journal.open(root);
     if (!reopened) throw new Error('no journal');
@@ -79,12 +112,19 @@ describe('executor and undo', () => {
 
   it('fails when a tool reports success without creating its file', async () => {
     const journal = await Journal.start(root, 'test');
-    await expect(executor().run([group('a', node('', [], { creates: [join(root, 'nope')] }))], journal)).rejects.toThrow('did not create nope');
+    await expect(
+      executor().run([group('a', node('', [], { creates: [join(root, 'nope')] }))], journal),
+    ).rejects.toThrow('did not create nope');
   });
 
   it('explains a missing program', async () => {
     const journal = await Journal.start(root, 'test');
-    await expect(executor().run([group('a', { kind: 'run', bin: 'joinends-no-such-tool', args: [], cwd: root, touches: [] })], journal)).rejects.toThrow('was not found');
+    await expect(
+      executor().run(
+        [group('a', { kind: 'run', bin: 'joinends-no-such-tool', args: [], cwd: root, touches: [] })],
+        journal,
+      ),
+    ).rejects.toThrow('was not found');
   });
 
   it('looks programs up on the PATH with Windows extensions', async () => {
@@ -92,11 +132,26 @@ describe('executor and undo', () => {
     await writeFile(join(root, 'tool.cmd'), '');
     await mkdir(join(root, 'folder'));
     const look = (bin: string) => findOnPath(bin, `${join(base, 'nowhere')}${delimiter}${root}`, '.EXE;.CMD');
-    expect([await look('tool'), await look('tool.cmd'), await look('folder'), await look('other')]).toEqual([true, true, false, false]);
+    expect([await look('tool'), await look('tool.cmd'), await look('folder'), await look('other')]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('writes nothing in a dry run', async () => {
-    await executor(true).run([group('a', node(`require('fs').writeFileSync('x','1')`, []), { kind: 'write', path: join(root, 'y'), content: '1', ifExists: 'fail' })], null);
+    await executor(true).run(
+      [
+        group('a', node(`require('fs').writeFileSync('x','1')`, []), {
+          kind: 'write',
+          path: join(root, 'y'),
+          content: '1',
+          ifExists: 'fail',
+        }),
+      ],
+      null,
+    );
     expect(await readdir(base)).toEqual([]);
   });
 
@@ -104,7 +159,17 @@ describe('executor and undo', () => {
     await mkdir(root);
     await writeFile(join(root, 'f'), 'a\r\nb\r\n');
     const journal = await Journal.start(root, 'test');
-    await executor().run([group('a', { kind: 'patch', path: join(root, 'f'), label: 'x', apply: (c) => ({ status: 'changed', content: `${c}c\n` }) })], journal);
+    await executor().run(
+      [
+        group('a', {
+          kind: 'patch',
+          path: join(root, 'f'),
+          label: 'x',
+          apply: (c) => ({ status: 'changed', content: `${c}c\n` }),
+        }),
+      ],
+      journal,
+    );
     expect(await file('f')).toBe('a\r\nb\r\nc\r\n');
   });
 });

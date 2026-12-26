@@ -24,7 +24,12 @@ export interface RunOptions {
  * failure, in the language of the system.
  */
 export async function findOnPath(bin: string, path: string, extensions: string): Promise<boolean> {
-  const folders = isAbsolute(bin) ? [''] : path.split(delimiter).filter(Boolean).map((f) => f.replace(/^"(.*)"$/, '$1'));
+  const folders = isAbsolute(bin)
+    ? ['']
+    : path
+        .split(delimiter)
+        .filter(Boolean)
+        .map((f) => f.replace(/^"(.*)"$/, '$1'));
   for (const folder of folders) {
     for (const extension of ['', ...extensions.split(';')]) {
       const file = await stat(join(folder, `${bin}${extension.toLowerCase()}`)).catch(() => null);
@@ -35,7 +40,8 @@ export async function findOnPath(bin: string, path: string, extensions: string):
 }
 
 const missingOnWindows = async (bin: string): Promise<boolean> =>
-  process.platform === 'win32' && !(await findOnPath(bin, process.env['PATH'] ?? '', process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD'));
+  process.platform === 'win32' &&
+  !(await findOnPath(bin, process.env['PATH'] ?? '', process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD'));
 
 /** Some tools leave a helper running that keeps their output open. Stop listening soon after the tool itself has ended. */
 export function letGo(child: Pick<ChildProcess, 'once' | 'stdout' | 'stderr'>, wait = 5_000): void {
@@ -80,7 +86,11 @@ export interface Server {
 }
 
 /** Starts a program that keeps running, and passes on its output line by line. */
-export function startServer(bin: string, args: string[], opts: { cwd: string; env?: Record<string, string>; onLine(line: string): void }): Server {
+export function startServer(
+  bin: string,
+  args: string[],
+  opts: { cwd: string; env?: Record<string, string>; onLine(line: string): void },
+): Server {
   const windows = process.platform === 'win32';
   const child = execa(bin, args, {
     cwd: opts.cwd,
@@ -97,7 +107,10 @@ export function startServer(bin: string, args: string[], opts: { cwd: string; en
     for await (const line of child.iterable({ from: 'all' })) opts.onLine(String(line));
   })().catch(() => undefined);
   return {
-    ended: child.then(async (r) => ({ code: r.exitCode ?? null, missing: (r as { code?: string }).code === 'ENOENT' || (r.exitCode !== 0 && (await missingOnWindows(bin))) })),
+    ended: child.then(async (r) => ({
+      code: r.exitCode ?? null,
+      missing: (r as { code?: string }).code === 'ENOENT' || (r.exitCode !== 0 && (await missingOnWindows(bin))),
+    })),
     async stop(force = false) {
       if (child.pid === undefined) return;
       if (windows) return void (await execa('taskkill', ['/pid', String(child.pid), '/T', '/F'], { reject: false }));

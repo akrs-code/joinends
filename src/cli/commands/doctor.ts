@@ -13,8 +13,10 @@ async function wslWarnings(cwd: string): Promise<string[]> {
   const kernel = await readFile('/proc/version', 'utf8').catch(() => '');
   if (!/microsoft/i.test(kernel)) return [];
   const warnings: string[] = [];
-  if (cwd.startsWith('/mnt/')) warnings.push('This folder is on the Windows disk, which is slow from WSL. Prefer a folder under your Linux home.');
-  if (process.execPath.startsWith('/mnt/')) warnings.push('WSL is running the Windows version of Node.js. Install Node.js inside WSL.');
+  if (cwd.startsWith('/mnt/'))
+    warnings.push('This folder is on the Windows disk, which is slow from WSL. Prefer a folder under your Linux home.');
+  if (process.execPath.startsWith('/mnt/'))
+    warnings.push('WSL is running the Windows version of Node.js. Install Node.js inside WSL.');
   return warnings;
 }
 
@@ -34,6 +36,10 @@ export async function doctor(ui: Ui, opts: { for?: string; pm?: PackageManager }
   const warnings = await wslWarnings(cwd);
   for (const w of warnings) ui.line(`  ! ${w}`);
   const ok = results.every((r) => r.ok);
-  ui.result(ok, warnings.map((text) => ({ level: 'warn' as const, text })), { checks: results });
+  ui.result(
+    ok,
+    warnings.map((text) => ({ level: 'warn' as const, text })),
+    { checks: results },
+  );
   if (!ok) throw new UserError('Some tools are missing or too old.');
 }

@@ -15,4 +15,20 @@ import { sveltekit } from './sveltekit/index.js';
 import { vue } from './vue/index.js';
 
 /** In the order `init` lists them. */
-export const adapters = [nextjs, react, vue, nuxt, sveltekit, angular, expo, nestjs, express, laravel, rails, django, fastapi, go, spring];
+export const adapters = [
+  nextjs,
+  react,
+  vue,
+  nuxt,
+  sveltekit,
+  angular,
+  expo,
+  nestjs,
+  express,
+  laravel,
+  rails,
+  django,
+  fastapi,
+  go,
+  spring,
+];

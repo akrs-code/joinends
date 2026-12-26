@@ -16,10 +16,21 @@ export const sqlite: RecipeInput = {
     {
       id: 'nestjs-typeorm-sqlite',
       target: { ecosystem: 'js', frameworks: ['nestjs'] },
-      packages: { runtime: ['@nestjs/typeorm@^12', '@nestjs/config@^12', 'typeorm@^1', 'better-sqlite3@^13'], allowBuilds: ['better-sqlite3'] },
+      packages: {
+        runtime: ['@nestjs/typeorm@^12', '@nestjs/config@^12', 'typeorm@^1', 'better-sqlite3@^13'],
+        allowBuilds: ['better-sqlite3'],
+      },
       files: [{ template: 'db/nest-database.module.ts.ejs', to: 'src/database/database.module.ts' }],
       env: [{ key: 'DATABASE_FILE', placeholder: 'local.db' }],
-      patches: [{ type: 'nest-module', file: 'src/app.module.ts', array: 'imports', symbol: 'DatabaseModule', from: './database/database.module' }],
+      patches: [
+        {
+          type: 'nest-module',
+          file: 'src/app.module.ts',
+          array: 'imports',
+          symbol: 'DatabaseModule',
+          from: './database/database.module',
+        },
+      ],
       options: { orm: 'typeorm', dialect: 'better-sqlite3', dbFile: 'local.db' },
       nextSteps: ['Copy DATABASE_FILE into .env. Tables are not created automatically; use TypeORM migrations.'],
       docsUrl: 'https://docs.nestjs.com/techniques/database',
@@ -31,7 +42,9 @@ export const sqlite: RecipeInput = {
       requires: ['pdo_sqlite'],
       env: [{ key: 'DB_CONNECTION', placeholder: 'sqlite' }],
       options: { orm: 'eloquent', dialect: 'sqlite' },
-      nextSteps: ['Laravel uses database/database.sqlite by default. Run "php artisan migrate" when you add migrations.'],
+      nextSteps: [
+        'Laravel uses database/database.sqlite by default. Run "php artisan migrate" when you add migrations.',
+      ],
       docsUrl: 'https://laravel.com/docs/13.x/database#sqlite-configuration',
       verifiedOn: '2026-12-25',
     },
@@ -60,10 +73,18 @@ export const sqlite: RecipeInput = {
       files: [{ template: 'fastapi/db-sql.py.ejs', to: 'app/db.py' }],
       env: [{ key: 'DATABASE_URL', placeholder: 'sqlite:///local.db' }],
       options: { orm: 'sqlalchemy', dialect: 'sqlite', url: 'sqlite:///local.db', dbFile: 'local.db' },
-      nextSteps: ['Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".'],
+      nextSteps: [
+        'Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".',
+      ],
       docsUrl: 'https://docs.sqlalchemy.org/en/20/dialects/sqlite.html',
       verifiedOn: '2026-12-25',
     },
   ],
-  hooks: { ...testAddress('sqlite'), 'go-sql-sqlite': openSql, ...springHooks.sqlite, 'django-orm-sqlite': djangoUrl, 'fastapi-sqlalchemy-sqlite': alembic },
+  hooks: {
+    ...testAddress('sqlite'),
+    'go-sql-sqlite': openSql,
+    ...springHooks.sqlite,
+    'django-orm-sqlite': djangoUrl,
+    'fastapi-sqlalchemy-sqlite': alembic,
+  },
 };

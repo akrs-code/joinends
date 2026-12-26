@@ -17,7 +17,14 @@ export const TEXT_MAX = 10_000;
 export const INTEGER_MAX = 2_147_483_647;
 
 /** Other names people know these types by. */
-const ALIASES: Record<string, FieldType> = { int: 'integer', float: 'number', double: 'number', bool: 'boolean', timestamp: 'datetime', str: 'string' };
+const ALIASES: Record<string, FieldType> = {
+  int: 'integer',
+  float: 'number',
+  double: 'number',
+  bool: 'boolean',
+  timestamp: 'datetime',
+  str: 'string',
+};
 
 /**
  * Names that a database, a language or a framework keeps for itself. The list is the same for
@@ -49,15 +56,29 @@ function parseField(text: string): Field {
   const [name = '', typeName = '', extra, ...rest] = text.split(':');
   const optional = typeName.endsWith('?') || extra === 'optional';
   const word = typeName.replace(/\?$/, '').toLowerCase();
-  if (rest.length > 0 || (extra !== undefined && extra !== 'optional' && extra !== 'required')) throw new UsageError(`"${text}" is not a field.`, HINT);
+  if (rest.length > 0 || (extra !== undefined && extra !== 'optional' && extra !== 'required'))
+    throw new UsageError(`"${text}" is not a field.`, HINT);
   if (!/^[A-Za-z][A-Za-z0-9]*([_-][A-Za-z][A-Za-z0-9]*)*$/.test(name)) {
-    throw new UsageError(`"${name}" can't be the name of a field.`, 'Use letters and digits, starting with a letter. Join words with a dash or an underscore, or write them as in dueDate.');
+    throw new UsageError(
+      `"${name}" can't be the name of a field.`,
+      'Use letters and digits, starting with a letter. Join words with a dash or an underscore, or write them as in dueDate.',
+    );
   }
   const type = FIELD_TYPES.find((t) => t === word) ?? (Object.hasOwn(ALIASES, word) ? ALIASES[word] : undefined);
   if (!type) throw new UsageError(typeName ? `"${typeName}" is not a type of field.` : `"${text}" has no type.`, HINT);
-  const key = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replaceAll('_', '-').toLowerCase();
+  const key = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replaceAll('_', '-')
+    .toLowerCase();
   if (TAKEN.has(key)) {
-    throw new UsageError(key === 'id' ? 'Every model already gets an id.' : `"${name}" can't be the name of a field, because a database or framework uses that word itself.`, key === 'id' ? 'Leave that field out.' : `Choose a more specific name, such as "${key === 'user' ? 'customer_name' : `${key.replaceAll('-', '_')}_value`}".`);
+    throw new UsageError(
+      key === 'id'
+        ? 'Every model already gets an id.'
+        : `"${name}" can't be the name of a field, because a database or framework uses that word itself.`,
+      key === 'id'
+        ? 'Leave that field out.'
+        : `Choose a more specific name, such as "${key === 'user' ? 'customer_name' : `${key.replaceAll('-', '_')}_value`}".`,
+    );
   }
   return { name: key, type, required: !optional };
 }
@@ -90,5 +111,9 @@ export const NAME_FIELD: Field = { name: 'name', type: 'string', required: true 
 /** Refuses names that only one framework keeps for itself. */
 export function refuseFields(fields: readonly Field[], names: readonly string[], why: string): void {
   const found = fields.find((f) => names.includes(f.name));
-  if (found) throw new UsageError(`"${found.name.replaceAll('-', '_')}" can't be the name of a field here, because ${why}.`, 'Leave it out, or choose another name.');
+  if (found)
+    throw new UsageError(
+      `"${found.name.replaceAll('-', '_')}" can't be the name of a field here, because ${why}.`,
+      'Leave it out, or choose another name.',
+    );
 }

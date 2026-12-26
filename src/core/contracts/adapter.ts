@@ -1,6 +1,6 @@
+import type { GeneratorStrategy } from './generator.js';
 import type { App, Ecosystem, Manifest, PackageManager, Role } from './manifest.js';
 import type { Operation } from './operations.js';
-import type { GeneratorStrategy } from './generator.js';
 
 export type Platform = 'win32' | 'darwin' | 'linux';
 

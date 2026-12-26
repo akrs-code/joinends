@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { Ecosystem } from './manifest.js';
 import type { AppContext } from './adapter.js';
+import { Ecosystem } from './manifest.js';
 import type { Operation } from './operations.js';
 
 const EnvVar = z

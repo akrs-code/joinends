@@ -5,7 +5,15 @@ import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
 import { jsCi } from '../_shared/ci.js';
 import { connectClient } from '../_shared/client.js';
-import { addJsPackages, detectJs, installOperations, joinWorkspace, jsDependencies, nodeRequirements, runScript } from '../_shared/js.js';
+import {
+  addJsPackages,
+  detectJs,
+  installOperations,
+  joinWorkspace,
+  jsDependencies,
+  nodeRequirements,
+  runScript,
+} from '../_shared/js.js';
 
 const DEFAULT_PORT = 8081;
 
@@ -24,7 +32,11 @@ const syncSkills = async (ctx: AppContext): Promise<Operation[]> => [
     touches: ['.claude', '.agents', 'AGENTS.md', 'package.json'].map((p) => join(ctx.appDir, p)),
     expect: 'links the skills that ship with the installed Expo packages',
   },
-  { kind: 'note', level: 'info', text: 'Expo links the skills that come with your installed packages. A new app may have none yet. Run "joinends skill update" after you add packages.' },
+  {
+    kind: 'note',
+    level: 'info',
+    text: 'Expo links the skills that come with your installed packages. A new app may have none yet. Run "joinends skill update" after you add packages.',
+  },
 ];
 
 /** The template's tab bar only opens screens it lists. Apps with another layout find the screen by its path. */
@@ -37,15 +49,28 @@ async function addTab(ctx: AppContext, src: string): Promise<Operation[]> {
       if (current.includes('connection-check')) return { status: 'already-applied' };
       // After the tab for "explore", which the template lists last.
       const last = current.indexOf(close, current.indexOf('name="explore"'));
-      if (!current.includes('name="explore"') || last < 0) return { status: 'cannot-apply', reason: 'the tabs were changed', manualStep: `To open the sample screen from the tab bar, add:\n${code.trim()}` };
+      if (!current.includes('name="explore"') || last < 0)
+        return {
+          status: 'cannot-apply',
+          reason: 'the tabs were changed',
+          manualStep: `To open the sample screen from the tab bar, add:\n${code.trim()}`,
+        };
       const at = last + close.length;
       return { status: 'changed', content: `${current.slice(0, at)}\n${code}${current.slice(at)}` };
     },
   });
   if (!(await ctx.exists(join(ctx.appDir, ...`${src}components/app-tabs.tsx`.split('/'))))) return [];
   return [
-    tab('app-tabs.tsx', '</NativeTabs.Trigger>', '      <NativeTabs.Trigger name="connection-check">\n        <NativeTabs.Trigger.Label>Connection</NativeTabs.Trigger.Label>\n      </NativeTabs.Trigger>'),
-    tab('app-tabs.web.tsx', '</TabTrigger>', '          <TabTrigger name="connection-check" href="/connection-check" asChild>\n            <TabButton>Connection</TabButton>\n          </TabTrigger>'),
+    tab(
+      'app-tabs.tsx',
+      '</NativeTabs.Trigger>',
+      '      <NativeTabs.Trigger name="connection-check">\n        <NativeTabs.Trigger.Label>Connection</NativeTabs.Trigger.Label>\n      </NativeTabs.Trigger>',
+    ),
+    tab(
+      'app-tabs.web.tsx',
+      '</TabTrigger>',
+      '          <TabTrigger name="connection-check" href="/connection-check" asChild>\n            <TabButton>Connection</TabButton>\n          </TabTrigger>',
+    ),
   ];
 }
 
@@ -86,7 +111,9 @@ export const expo: FrameworkAdapter = {
       ...(await joinWorkspace(ctx)),
       ensureLines(join(ctx.appDir, '.gitignore'), 'keep .env out of git', ['.env', '!.env.example']),
       // React Native cannot load packages through Yarn's Plug'n'Play.
-      ...(ctx.app.packageManager === 'yarn' ? [ensureLines(join(ctx.appDir, '.yarnrc.yml'), 'use node_modules', ['nodeLinker: node-modules'])] : []),
+      ...(ctx.app.packageManager === 'yarn'
+        ? [ensureLines(join(ctx.appDir, '.yarnrc.yml'), 'use node_modules', ['nodeLinker: node-modules'])]
+        : []),
       ...installOperations(ctx),
     ];
   },
@@ -108,7 +135,12 @@ export const expo: FrameworkAdapter = {
       role: 'mobile',
       port: port ? Number(port) : DEFAULT_PORT,
       portFixed: false,
-      warnings: [...found.warnings, ...(router ? [] : ['does not use Expo Router, so the sample page from "joinends connect" will not show up as a screen.'])],
+      warnings: [
+        ...found.warnings,
+        ...(router
+          ? []
+          : ['does not use Expo Router, so the sample page from "joinends connect" will not show up as a screen.']),
+      ],
     };
   },
 
@@ -120,7 +152,12 @@ export const expo: FrameworkAdapter = {
           src,
           key: 'EXPO_PUBLIC_API_URL',
           env: 'process.env.EXPO_PUBLIC_API_URL',
-          page: async (helper) => [{ path: `${src}app/connection-check.tsx`, content: await renderTemplate('connect/expo-screen.tsx.ejs', { helper, up: '../' }) }],
+          page: async (helper) => [
+            {
+              path: `${src}app/connection-check.tsx`,
+              content: await renderTemplate('connect/expo-screen.tsx.ejs', { helper, up: '../' }),
+            },
+          ],
         })),
         ...(await addTab(ctx, src)),
         {

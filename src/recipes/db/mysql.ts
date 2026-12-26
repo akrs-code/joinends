@@ -1,9 +1,9 @@
 import { DOTENV } from '../../adapters/rails/index.js';
 import type { RecipeInput } from '../../core/contracts/recipe.js';
-import { alembic, djangoUrl } from './python.js';
 import { goSql, openSql } from './go.js';
 import { springHooks, springJpa } from './java.js';
 import { drizzle, MYSQL_ENV, testAddress } from './node.js';
+import { alembic, djangoUrl } from './python.js';
 import { switchDatabase } from './rails.js';
 
 // Not "localhost": MySQL clients read that as a socket file, which a server in Docker does not have.
@@ -25,9 +25,19 @@ export const mysql: RecipeInput = {
       packages: { runtime: ['@nestjs/typeorm@^12', '@nestjs/config@^12', 'typeorm@^1', 'mysql2@^3'] },
       files: [{ template: 'db/nest-database.module.ts.ejs', to: 'src/database/database.module.ts' }],
       env: [MYSQL_ENV],
-      patches: [{ type: 'nest-module', file: 'src/app.module.ts', array: 'imports', symbol: 'DatabaseModule', from: './database/database.module' }],
+      patches: [
+        {
+          type: 'nest-module',
+          file: 'src/app.module.ts',
+          array: 'imports',
+          symbol: 'DatabaseModule',
+          from: './database/database.module',
+        },
+      ],
       options: { orm: 'typeorm', dialect: 'mysql' },
-      nextSteps: ['Copy DATABASE_URL into .env and fill it in. Tables are not created automatically; use TypeORM migrations.'],
+      nextSteps: [
+        'Copy DATABASE_URL into .env and fill it in. Tables are not created automatically; use TypeORM migrations.',
+      ],
       docsUrl: 'https://docs.nestjs.com/techniques/database',
       verifiedOn: '2026-12-25',
     },
@@ -68,7 +78,8 @@ export const mysql: RecipeInput = {
       id: 'django-orm-mysql',
       target: { ecosystem: 'python', frameworks: ['django'] },
       packages: { runtime: ['mysqlclient>=2.3,<3', 'django-environ>=0.14,<1'] },
-      installHint: 'mysqlclient needs the MySQL client library. On Debian or Ubuntu, install default-libmysqlclient-dev and pkg-config; on macOS, run "brew install mysql-client pkgconf".',
+      installHint:
+        'mysqlclient needs the MySQL client library. On Debian or Ubuntu, install default-libmysqlclient-dev and pkg-config; on macOS, run "brew install mysql-client pkgconf".',
       env: [{ key: 'DATABASE_URL', placeholder: URL, secret: true }],
       options: { orm: 'django', dialect: 'mysql', url: URL },
       nextSteps: ['Copy DATABASE_URL into .env, then run "uv run python manage.py migrate".'],
@@ -82,7 +93,9 @@ export const mysql: RecipeInput = {
       files: [{ template: 'fastapi/db-sql.py.ejs', to: 'app/db.py' }],
       env: [{ key: 'DATABASE_URL', placeholder: SQLALCHEMY_URL, secret: true }],
       options: { orm: 'sqlalchemy', dialect: 'mysql', url: SQLALCHEMY_URL },
-      nextSteps: ['Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".'],
+      nextSteps: [
+        'Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".',
+      ],
       docsUrl: 'https://docs.sqlalchemy.org/en/20/dialects/mysql.html',
       verifiedOn: '2026-12-25',
     },
@@ -91,7 +104,11 @@ export const mysql: RecipeInput = {
     ...testAddress('mysql'),
     'go-sql-mysql': openSql,
     ...springHooks.mysql,
-    'rails-active-record-mysql': switchDatabase('mysql', 'mysql2', 'The mysql2 gem needs the MySQL client library. On Debian or Ubuntu, install default-libmysqlclient-dev; on macOS, run "brew install mysql-client"; on Windows, run "ridk exec pacman -S mingw-w64-ucrt-x86_64-libmariadbclient".'),
+    'rails-active-record-mysql': switchDatabase(
+      'mysql',
+      'mysql2',
+      'The mysql2 gem needs the MySQL client library. On Debian or Ubuntu, install default-libmysqlclient-dev; on macOS, run "brew install mysql-client"; on Windows, run "ridk exec pacman -S mingw-w64-ucrt-x86_64-libmariadbclient".',
+    ),
     'django-orm-mysql': djangoUrl,
     'fastapi-sqlalchemy-mysql': alembic,
   },

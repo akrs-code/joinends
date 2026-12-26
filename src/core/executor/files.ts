@@ -1,12 +1,23 @@
 import { createHash } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { lstat, mkdir, readFile, readdir, readlink, rename, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, readlink, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 
 /** Never read or backed up: large, and rebuilt by the package manager or build. */
-const HEAVY = new Set(['node_modules', 'vendor', '.git', '.venv', '.next', 'dist', '.turbo', '__pycache__', '.pnpm-store']);
+const HEAVY = new Set([
+  'node_modules',
+  'vendor',
+  '.git',
+  '.venv',
+  '.next',
+  'dist',
+  '.turbo',
+  '__pycache__',
+  '.pnpm-store',
+]);
 
-export const isMissing = (e: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes((e as NodeJS.ErrnoException).code ?? '');
+export const isMissing = (e: unknown): boolean =>
+  ['ENOENT', 'ENOTDIR'].includes((e as NodeJS.ErrnoException).code ?? '');
 
 export async function pathType(path: string): Promise<'file' | 'dir' | 'link' | 'missing'> {
   try {

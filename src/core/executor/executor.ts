@@ -88,17 +88,26 @@ export class Executor {
           }),
         );
         if (result.canceled) throw new AbortedError();
-        if (result.missing) throw new UserError(`"${op.bin}" was not found.`, 'Run "joinends doctor" to see how to install it.');
+        if (result.missing)
+          throw new UserError(`"${op.bin}" was not found.`, 'Run "joinends doctor" to see how to install it.');
         if (result.code !== 0) {
           // Composer ends its errors with a long list of every PHP settings file.
-          const lines = result.output.trim().split('\n').filter((l) => !/^\s+- .*\.ini$/.test(l));
+          const lines = result.output
+            .trim()
+            .split('\n')
+            .filter((l) => !/^\s+- .*\.ini$/.test(l));
           const problem = lines.findIndex((l) => /^\s*Problem 1$/.test(l));
           const tail = (problem >= 0 ? lines.slice(problem, problem + 20) : lines.slice(-20)).join('\n');
-          throw new UserError(`This command failed with exit code ${result.code}:\n  ${label}\n\n${tail}`, op.failureHint);
+          throw new UserError(
+            `This command failed with exit code ${result.code}:\n  ${label}\n\n${tail}`,
+            op.failureHint,
+          );
         }
         for (const file of op.creates ?? []) {
           if ((await pathType(file)) === 'missing') {
-            throw new UserError(`This command finished but did not create ${this.show(file)}:\n  ${label}\n\n${result.output.trim()}`);
+            throw new UserError(
+              `This command finished but did not create ${this.show(file)}:\n  ${label}\n\n${result.output.trim()}`,
+            );
           }
         }
         reporter.step('done', label);
@@ -120,7 +129,8 @@ export class Executor {
       }
 
       case 'link': {
-        if ((await pathType(op.path)) !== 'missing') return reporter.step('same', this.show(op.path), 'already exists, kept');
+        if ((await pathType(op.path)) !== 'missing')
+          return reporter.step('same', this.show(op.path), 'already exists, kept');
         await journal.makeDir(group, dirname(op.path));
         const linked = await journal.track(group, [op.path], async () => {
           try {
@@ -154,7 +164,10 @@ export class Executor {
   }
 
   /** Works out new file content for patch and env operations, and reports when nothing changes. */
-  private async transform(op: Extract<Operation, { kind: 'patch' | 'env' }>, current: string | null): Promise<{ content: string; label: string } | null> {
+  private async transform(
+    op: Extract<Operation, { kind: 'patch' | 'env' }>,
+    current: string | null,
+  ): Promise<{ content: string; label: string } | null> {
     const { reporter } = this.opts;
     const file = this.show(op.path);
 
@@ -171,7 +184,11 @@ export class Executor {
         ...merged.replaced.map((r) => `${r.key}: ${r.from} -> ${r.to}`),
       ];
       if (parts.length === 0) {
-        reporter.step(merged.kept.length ? 'warn' : 'same', file, merged.kept.length ? 'existing keys kept, see below' : 'already up to date');
+        reporter.step(
+          merged.kept.length ? 'warn' : 'same',
+          file,
+          merged.kept.length ? 'existing keys kept, see below' : 'already up to date',
+        );
         return null;
       }
       return { content: merged.content, label: `${file}: ${parts.join('; ')}` };
@@ -232,4 +249,3 @@ export class Executor {
 
 export const commandLine = (op: Pick<RunOperation, 'bin' | 'args'>): string =>
   [op.bin, ...op.args].map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a)).join(' ');
-

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { allowOrigins as djangoOrigins, addRoute as djangoRoute, readEnvFile, setDatabase } from '../../src/adapters/django/index.js';
+import {
+  allowOrigins as djangoOrigins,
+  addRoute as djangoRoute,
+  readEnvFile,
+  setDatabase,
+} from '../../src/adapters/django/index.js';
 import { allowOrigins as fastapiOrigins } from '../../src/adapters/fastapi/index.js';
-import { addRoute as railsRoute, allowOrigins as railsOrigins } from '../../src/adapters/rails/index.js';
+import { allowOrigins as railsOrigins, addRoute as railsRoute } from '../../src/adapters/rails/index.js';
 import type { PatchResult } from '../../src/core/contracts/operations.js';
 import { addImport, addToList } from '../../src/core/patch/python.js';
 import { mongoSettings } from '../../src/recipes/db/python.js';
@@ -54,8 +59,10 @@ describe('Python lists', () => {
     expect(content(addToList('A = []\n', 'A', '"z"'))).toBe('A = [\n    "z",\n]\n');
     expect(content(addToList('A = ["x"]\n', 'A', '"z"'))).toBe('A = [\n    "x",\n    "z",\n]\n');
   });
-  it('does not guess when the value is not a list', () => expect(addToList('A = load()\n', 'A', '"z"').status).toBe('cannot-apply'));
-  it('ignores an item that is only mentioned in a comment', () => expect(addToList('A = [\n    # "z",\n]\n', 'A', '"z"').status).toBe('changed'));
+  it('does not guess when the value is not a list', () =>
+    expect(addToList('A = load()\n', 'A', '"z"').status).toBe('cannot-apply'));
+  it('ignores an item that is only mentioned in a comment', () =>
+    expect(addToList('A = [\n    # "z",\n]\n', 'A', '"z"').status).toBe('changed'));
 });
 
 describe('Python imports', () => {
@@ -64,7 +71,10 @@ describe('Python imports', () => {
     expect(once).toBe('from django.urls import include, path\n');
     expect(addImport(once, 'django.urls', 'path')).toBe(once);
   });
-  it('goes below the docstring and above other code', () => expect(addImport('"""Doc."""\n\nx = 1\n', 'fastapi', 'FastAPI')).toMatch(/^"""Doc\."""\n+from fastapi import FastAPI\n+x = 1/));
+  it('goes below the docstring and above other code', () =>
+    expect(addImport('"""Doc."""\n\nx = 1\n', 'fastapi', 'FastAPI')).toMatch(
+      /^"""Doc\."""\n+from fastapi import FastAPI\n+x = 1/,
+    ));
 });
 
 describe('Django settings', () => {
@@ -91,23 +101,28 @@ describe('Django settings', () => {
   });
   it('adds a route with its import', () => {
     const urls = "from django.urls import path\n\nurlpatterns = [\n    path('admin/', admin.site.urls),\n]\n";
-    const once = content(djangoRoute(urls, 'path("", include("orders.urls"))', [{ module: 'django.urls', name: 'include' }]));
+    const once = content(
+      djangoRoute(urls, 'path("", include("orders.urls"))', [{ module: 'django.urls', name: 'include' }]),
+    );
     expect(once).toContain('from django.urls import include, path');
     expect(djangoRoute(once, 'path("", include("orders.urls"))', []).status).toBe('already-applied');
   });
 });
 
 describe('FastAPI', () => {
-  const main = 'from fastapi import FastAPI\n\napp = FastAPI(title="x", lifespan=make())\n\n\n@app.get("/")\ndef root():\n    return {}\n';
+  const main =
+    'from fastapi import FastAPI\n\napp = FastAPI(title="x", lifespan=make())\n\n\n@app.get("/")\ndef root():\n    return {}\n';
   it('allows a frontend once, and later a second one', () => {
     const once = content(fastapiOrigins(main, [web]));
-    expect(once).toMatch(/app = FastAPI\(.*\)\napp\.add_middleware\(\n    CORSMiddleware/);
+    expect(once).toMatch(/app = FastAPI\(.*\)\napp\.add_middleware\(\n {4}CORSMiddleware/);
     expect(fastapiOrigins(once, [web]).status).toBe('already-applied');
     expect(content(fastapiOrigins(once, [admin]))).toContain(`${web},${admin}`);
   });
   it('leaves other setups alone', () => {
     expect(fastapiOrigins('app = create_app()\n', [web]).status).toBe('cannot-apply');
-    expect(fastapiOrigins(`${main}app.add_middleware(CORSMiddleware, allow_origins=["*"])\n`, [web]).status).toBe('cannot-apply');
+    expect(fastapiOrigins(`${main}app.add_middleware(CORSMiddleware, allow_origins=["*"])\n`, [web]).status).toBe(
+      'cannot-apply',
+    );
   });
 });
 
@@ -126,7 +141,11 @@ describe('Rails', () => {
   });
   it('reads the login from the environment, but leaves production alone', () => {
     const production = 'production:\n  primary:\n    <<: *default\n    password: <%= ENV["APP_DATABASE_PASSWORD"] %>\n';
-    const once = content(loginFromEnv(`default: &default\n  adapter: mysql2\n  username: root\n  password:\n  host: <%= x %>\n\n${production}`));
+    const once = content(
+      loginFromEnv(
+        `default: &default\n  adapter: mysql2\n  username: root\n  password:\n  host: <%= x %>\n\n${production}`,
+      ),
+    );
     expect(once.match(/^ {2}username:/gm)).toHaveLength(1);
     expect(once.endsWith(production)).toBe(true);
     expect(loginFromEnv(once).status).toBe('already-applied');

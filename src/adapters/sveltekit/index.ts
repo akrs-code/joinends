@@ -8,7 +8,8 @@ import { connectClient } from '../_shared/client.js';
 import { addJsPackages, installOperations, joinWorkspace, jsDependencies, nodeRequirements } from '../_shared/js.js';
 import { detectVite, VITE_PORT, viteDev, vitePort } from '../_shared/vite.js';
 
-const ENV_FILE = "import { defineEnvVars } from '@sveltejs/kit/env';\n\nexport const variables = defineEnvVars({\n});\n";
+const ENV_FILE =
+  "import { defineEnvVars } from '@sveltejs/kit/env';\n\nexport const variables = defineEnvVars({\n});\n";
 
 /** SvelteKit only passes on variables that src/env.ts lists. They stay optional, so a build works without .env. */
 export function listVariable(source: string, key: string): PatchResult {
@@ -16,13 +17,24 @@ export function listVariable(source: string, key: string): PatchResult {
   const entry = `\t${key}: { ${key.startsWith('PUBLIC_') ? 'public: true, ' : ''}schema: (value) => value }`;
   const start = source.indexOf('defineEnvVars({');
   const end = source.lastIndexOf('});');
-  if (start < 0 || end < start) return { status: 'cannot-apply', reason: 'src/env.ts looks different than expected', manualStep: `Add this to defineEnvVars():\n${entry.trim()}` };
+  if (start < 0 || end < start)
+    return {
+      status: 'cannot-apply',
+      reason: 'src/env.ts looks different than expected',
+      manualStep: `Add this to defineEnvVars():\n${entry.trim()}`,
+    };
   const before = source.slice(0, end).trimEnd();
   return { status: 'changed', content: `${before}${/[{,]$/.test(before) ? '' : ','}\n${entry}\n${source.slice(end)}` };
 }
 
 export const listVariables = (appDir: string, keys: string[]): Operation[] =>
-  keys.map((key) => ({ kind: 'patch', path: join(appDir, 'src', 'env.ts'), label: `list ${key}`, createWith: ENV_FILE, apply: (current) => listVariable(current, key) }));
+  keys.map((key) => ({
+    kind: 'patch',
+    path: join(appDir, 'src', 'env.ts'),
+    label: `list ${key}`,
+    createWith: ENV_FILE,
+    apply: (current) => listVariable(current, key),
+  }));
 
 export const sveltekit: FrameworkAdapter = {
   id: 'sveltekit',
@@ -43,7 +55,20 @@ export const sveltekit: FrameworkAdapter = {
       {
         kind: 'run',
         bin: 'npx',
-        args: ['-y', 'sv@1', 'create', basename(appDir), '--template', 'minimal', '--types', 'ts', '--add', 'eslint', '--no-install', '--no-dir-check'],
+        args: [
+          '-y',
+          'sv@1',
+          'create',
+          basename(appDir),
+          '--template',
+          'minimal',
+          '--types',
+          'ts',
+          '--add',
+          'eslint',
+          '--no-install',
+          '--no-dir-check',
+        ],
         cwd: dirname(appDir),
         touches: [appDir],
         expect: 'SvelteKit, TypeScript, ESLint',
@@ -65,7 +90,8 @@ export const sveltekit: FrameworkAdapter = {
   dev: viteDev,
   dependencies: jsDependencies,
   ci: jsCi,
-  detect: (ctx, dir) => detectVite(ctx, dir, '@sveltejs/kit', { page: 'src/routes', framework: { title: 'SvelteKit', major: '3' } }),
+  detect: (ctx, dir) =>
+    detectVite(ctx, dir, '@sveltejs/kit', { page: 'src/routes', framework: { title: 'SvelteKit', major: '3' } }),
 
   asClient: {
     use: (ctx, apiUrl) =>
@@ -74,7 +100,12 @@ export const sveltekit: FrameworkAdapter = {
         key: 'PUBLIC_API_URL',
         env: 'PUBLIC_API_URL',
         imports: "import { PUBLIC_API_URL } from '$app/env/public';",
-        page: async (helper) => [{ path: 'src/routes/connection-check/+page.svelte', content: await renderTemplate('connect/svelte-page.svelte.ejs', { helper }) }],
+        page: async (helper) => [
+          {
+            path: 'src/routes/connection-check/+page.svelte',
+            content: await renderTemplate('connect/svelte-page.svelte.ejs', { helper }),
+          },
+        ],
         settings: listVariables(ctx.appDir, ['PUBLIC_API_URL']),
       }),
   },

@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { PlanContext } from '../contracts/adapter.js';
-import { ManifestSchema, type App, type Manifest } from '../contracts/manifest.js';
+import { type App, type Manifest, ManifestSchema } from '../contracts/manifest.js';
 import type { Operation } from '../contracts/operations.js';
-import { UserError, UsageError } from '../errors.js';
+import { UsageError, UserError } from '../errors.js';
 
 export const MANIFEST_FILE = 'joinends.json';
 
@@ -33,7 +33,10 @@ export async function loadManifest(cwd: string): Promise<{ root: string; manifes
     if (text !== null) return { root: dir, manifest: parseManifest(text, file) };
     if (dirname(dir) === dir) break;
   }
-  throw new UserError(`No ${MANIFEST_FILE} found here or in any parent folder.`, 'Run "joinends init" first, or pass --cwd.');
+  throw new UserError(
+    `No ${MANIFEST_FILE} found here or in any parent folder.`,
+    'Run "joinends init" first, or pass --cwd.',
+  );
 }
 
 /** The same context with joinends.json as it is now, because earlier groups of a run may have changed it. */
@@ -68,10 +71,18 @@ export function manifestOperation(
   };
 }
 
-export function selectApp(manifest: Manifest, id: string | undefined, accepts: (app: App) => boolean = () => true): App {
+export function selectApp(
+  manifest: Manifest,
+  id: string | undefined,
+  accepts: (app: App) => boolean = () => true,
+): App {
   if (id !== undefined) {
     const app = manifest.apps.find((a) => a.id === id);
-    if (!app) throw new UsageError(`There is no app called "${id}".`, `Apps in this project: ${manifest.apps.map((a) => a.id).join(', ')}`);
+    if (!app)
+      throw new UsageError(
+        `There is no app called "${id}".`,
+        `Apps in this project: ${manifest.apps.map((a) => a.id).join(', ')}`,
+      );
     return app;
   }
   const candidates = manifest.apps.filter(accepts);

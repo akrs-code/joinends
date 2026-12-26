@@ -15,6 +15,7 @@ node dist/index.mjs --help
 ## Test
 
 ```sh
+npm run format                        # fixes the code style; GitHub checks it with "npm run check"
 npm run typecheck
 npm test                              # quick tests, a few seconds
 npm run build && npm run test:e2e     # makes real projects; needs network and every language

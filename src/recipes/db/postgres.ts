@@ -1,9 +1,9 @@
-import type { RecipeInput } from '../../core/contracts/recipe.js';
 import { DOTENV } from '../../adapters/rails/index.js';
-import { alembic, djangoUrl } from './python.js';
+import type { RecipeInput } from '../../core/contracts/recipe.js';
 import { goSql, openSql } from './go.js';
 import { springHooks, springJpa } from './java.js';
 import { drizzle, testAddress } from './node.js';
+import { alembic, djangoUrl } from './python.js';
 import { switchDatabase } from './rails.js';
 
 const DJANGO_URL = 'postgresql://USER:PASSWORD@localhost:5432/DATABASE';
@@ -24,9 +24,19 @@ export const postgres: RecipeInput = {
       packages: { runtime: ['@nestjs/typeorm@^12', '@nestjs/config@^12', 'typeorm@^1', 'pg@^8'] },
       files: [{ template: 'db/nest-database.module.ts.ejs', to: 'src/database/database.module.ts' }],
       env: [{ key: 'DATABASE_URL', placeholder: 'postgresql://USER:PASSWORD@localhost:5432/DATABASE', secret: true }],
-      patches: [{ type: 'nest-module', file: 'src/app.module.ts', array: 'imports', symbol: 'DatabaseModule', from: './database/database.module' }],
+      patches: [
+        {
+          type: 'nest-module',
+          file: 'src/app.module.ts',
+          array: 'imports',
+          symbol: 'DatabaseModule',
+          from: './database/database.module',
+        },
+      ],
       options: { orm: 'typeorm', dialect: 'postgres' },
-      nextSteps: ['Copy DATABASE_URL into .env and fill it in. Tables are not created automatically; use TypeORM migrations.'],
+      nextSteps: [
+        'Copy DATABASE_URL into .env and fill it in. Tables are not created automatically; use TypeORM migrations.',
+      ],
       docsUrl: 'https://docs.nestjs.com/techniques/database',
       verifiedOn: '2026-12-25',
     },
@@ -80,7 +90,9 @@ export const postgres: RecipeInput = {
       files: [{ template: 'fastapi/db-sql.py.ejs', to: 'app/db.py' }],
       env: [{ key: 'DATABASE_URL', placeholder: SQLALCHEMY_URL, secret: true }],
       options: { orm: 'sqlalchemy', dialect: 'postgres', url: SQLALCHEMY_URL },
-      nextSteps: ['Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".'],
+      nextSteps: [
+        'Copy DATABASE_URL into .env. Create tables with Alembic: "uv run alembic revision --autogenerate -m first", then "uv run alembic upgrade head".',
+      ],
       docsUrl: 'https://docs.sqlalchemy.org/en/20/dialects/postgresql.html',
       verifiedOn: '2026-12-25',
     },
@@ -89,7 +101,11 @@ export const postgres: RecipeInput = {
     ...testAddress('postgresql'),
     'go-sql-postgres': openSql,
     ...springHooks.postgres,
-    'rails-active-record-postgres': switchDatabase('postgresql', 'postgresql', 'The pg gem needs the PostgreSQL client library. On Debian or Ubuntu, install libpq-dev; on macOS, run "brew install libpq".'),
+    'rails-active-record-postgres': switchDatabase(
+      'postgresql',
+      'postgresql',
+      'The pg gem needs the PostgreSQL client library. On Debian or Ubuntu, install libpq-dev; on macOS, run "brew install libpq".',
+    ),
     'django-orm-postgres': djangoUrl,
     'fastapi-sqlalchemy-postgres': alembic,
   },

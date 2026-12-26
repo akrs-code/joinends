@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Question
+    url: https://github.com/akrs-code/joinends/discussions
+    about: Ask how to do something, or talk about an idea that is not clear yet.
   - name: Security problem
     url: https://github.com/akrs-code/joinends/security/policy
     about: Please report it in private, not in an issue.

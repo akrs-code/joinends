@@ -9,7 +9,12 @@ const service: Service = {
   name: 'Resend',
   env: [
     { key: 'RESEND_API_KEY', comment: 'From https://resend.com/api-keys', secret: true },
-    { key: 'EMAIL_FROM', placeholder: 'onboarding@resend.dev', comment: 'This test address only sends to your own email. For others, add your domain at https://resend.com/domains' },
+    {
+      key: 'EMAIL_FROM',
+      placeholder: 'onboarding@resend.dev',
+      comment:
+        'This test address only sends to your own email. For others, add your domain at https://resend.com/domains',
+    },
   ],
   verifiedOn,
 };
@@ -23,14 +28,22 @@ export const resend: RecipeInput = {
   implementations: [
     ...nodeServers(service, ['resend@^6'], 'sendEmail', NODE_DOCS),
     nestServer(service, ['resend@^6'], NODE_DOCS),
-    ...pythonServers(service, ['resend>=2.61,<3'], 'resend_client', 'send_email', 'https://resend.com/docs/send-with-python'),
+    ...pythonServers(
+      service,
+      ['resend>=2.61,<3'],
+      'resend_client',
+      'send_email',
+      'https://resend.com/docs/send-with-python',
+    ),
     {
       // Laravel comes with the settings for Resend. Only the package is missing.
       id: 'laravel-resend',
       target: { ecosystem: 'php', frameworks: ['laravel'] },
       packages: { runtime: ['resend/resend-php:^1.0'] },
       env: [{ key: 'RESEND_API_KEY', comment: 'From https://resend.com/api-keys', secret: true }],
-      nextSteps: ['Copy RESEND_API_KEY into .env. Then set MAIL_MAILER=resend, and MAIL_FROM_ADDRESS to an address of a domain you added to Resend, or to onboarding@resend.dev for a test.'],
+      nextSteps: [
+        'Copy RESEND_API_KEY into .env. Then set MAIL_MAILER=resend, and MAIL_FROM_ADDRESS to an address of a domain you added to Resend, or to onboarding@resend.dev for a test.',
+      ],
       docsUrl: 'https://laravel.com/docs/mail#resend-driver',
       verifiedOn,
     },
@@ -40,7 +53,9 @@ export const resend: RecipeInput = {
       packages: { runtime: ['resend:~> 1.25'], dev: [DOTENV] },
       files: [{ template: 'resend/rails.rb.ejs', to: 'config/initializers/resend.rb' }],
       env: service.env,
-      nextSteps: ['Copy the keys into .env. Your mailers then send with Resend, from EMAIL_FROM unless they set an address themselves.'],
+      nextSteps: [
+        'Copy the keys into .env. Your mailers then send with Resend, from EMAIL_FROM unless they set an address themselves.',
+      ],
       docsUrl: 'https://resend.com/docs/send-with-rails',
       verifiedOn,
     },

@@ -23,12 +23,24 @@ function names(req: GenerateRequest) {
 }
 
 function modelField(field: Field): string {
-  const type = { string: 'CharField', text: 'TextField', integer: 'IntegerField', number: 'FloatField', boolean: 'BooleanField', date: 'DateField', datetime: 'DateTimeField' }[field.type];
-  const settings = [...(isWords(field) ? [`max_length=${maxLength(field)}`] : []), ...(field.required ? [] : ['null=True', 'blank=True'])];
+  const type = {
+    string: 'CharField',
+    text: 'TextField',
+    integer: 'IntegerField',
+    number: 'FloatField',
+    boolean: 'BooleanField',
+    date: 'DateField',
+    datetime: 'DateTimeField',
+  }[field.type];
+  const settings = [
+    ...(isWords(field) ? [`max_length=${maxLength(field)}`] : []),
+    ...(field.required ? [] : ['null=True', 'blank=True']),
+  ];
   return `${snake(field.name)} = models.${type}(${settings.join(', ')})`;
 }
 
-const pythonValue = (value: string | number | boolean): string => (typeof value === 'boolean' ? (value ? 'True' : 'False') : JSON.stringify(value));
+const pythonValue = (value: string | number | boolean): string =>
+  typeof value === 'boolean' ? (value ? 'True' : 'False') : JSON.stringify(value);
 
 function fieldData(fields: readonly Field[]) {
   const title = fields.find((f) => f.type === 'string' && f.required);
@@ -44,11 +56,26 @@ function fieldData(fields: readonly Field[]) {
 }
 
 /** `startapp` writes files that hold only a comment. Those can be filled in; anything else is added to. */
-const appendCode = (current: string, marker: RegExp, stub: string, code: string, imports: [string, string?][], gap = '\n\n\n') => {
+const appendCode = (
+  current: string,
+  marker: RegExp,
+  stub: string,
+  code: string,
+  imports: [string, string?][],
+  gap = '\n\n\n',
+) => {
   if (marker.test(current)) return edited(current, current);
-  const body = current.replace(stub, '').replace(/^from django\.shortcuts import render\n/m, (l) => (current.includes('render(') ? l : ''));
+  const body = current
+    .replace(stub, '')
+    .replace(/^from django\.shortcuts import render\n/m, (l) => (current.includes('render(') ? l : ''));
   const text = `${body.trimEnd()}${/register\(/.test(body) || gap !== '\n' ? gap : '\n\n'}${code.trim()}\n`;
-  return edited(current, imports.reduce((s, [module, name]) => addImport(s, module, name), text).replace(/^\n+/, '').replace(/\n{4,}/g, '\n\n\n'));
+  return edited(
+    current,
+    imports
+      .reduce((s, [module, name]) => addImport(s, module, name), text)
+      .replace(/^\n+/, '')
+      .replace(/\n{4,}/g, '\n\n\n'),
+  );
 };
 
 async function startApp(ctx: AppContext, feature: string): Promise<Operation[]> {
@@ -74,7 +101,21 @@ const files: GeneratorStrategy = {
   async plan(req, ctx) {
     const fields = fieldsOf(req);
     refuseFields(fields, ['created-at'], 'the model gets that field already');
-    refuseFields(fields, ['check', 'refresh-from-db', 'unique-error-message', 'date-error-message', 'get-deferred-fields', 'arefresh-from-db', 'adelete', 'asave', 'save-base'], 'Django uses it itself');
+    refuseFields(
+      fields,
+      [
+        'check',
+        'refresh-from-db',
+        'unique-error-message',
+        'date-error-message',
+        'get-deferred-fields',
+        'arefresh-from-db',
+        'adelete',
+        'asave',
+        'save-base',
+      ],
+      'Django uses it itself',
+    );
     const n = { ...names(req), ...fieldData(fields) };
     const at = (file: string): string => join(ctx.appDir, n.feature, file);
     const operations = await startApp(ctx, n.feature);
@@ -84,14 +125,27 @@ const files: GeneratorStrategy = {
         kind: 'patch',
         path: at('models.py'),
         label: `add ${n.model}`,
-        apply: (current) => appendCode(current, new RegExp(`^class ${n.model}\\b`, 'm'), '# Create your models here.', code.model, [['django.db', 'models']]),
+        apply: (current) =>
+          appendCode(current, new RegExp(`^class ${n.model}\\b`, 'm'), '# Create your models here.', code.model, [
+            ['django.db', 'models'],
+          ]),
       },
       {
         kind: 'patch',
         path: at('admin.py'),
         label: `show ${n.model} in the admin site`,
         apply: (current) =>
-          appendCode(current, new RegExp(`register\\(${n.model}\\b`), '# Register your models here.', `admin.site.register(${n.model})`, [['django.contrib', 'admin'], ['.models', n.model]], '\n'),
+          appendCode(
+            current,
+            new RegExp(`register\\(${n.model}\\b`),
+            '# Register your models here.',
+            `admin.site.register(${n.model})`,
+            [
+              ['django.contrib', 'admin'],
+              ['.models', n.model],
+            ],
+            '\n',
+          ),
       },
     ];
     const code = { model: await renderTemplate('django/model.py.ejs', n) };
@@ -103,10 +157,20 @@ const files: GeneratorStrategy = {
         operations.push(...(await model()));
         break;
       case 'service':
-        operations.push({ kind: 'write', path: at(`${snake(req.name)}_service.py`), content: `class ${pascal(req.name)}Service:\n    pass\n`, ifExists: 'skip' });
+        operations.push({
+          kind: 'write',
+          path: at(`${snake(req.name)}_service.py`),
+          content: `class ${pascal(req.name)}Service:\n    pass\n`,
+          ifExists: 'skip',
+        });
         break;
       case 'controller':
-        operations.push({ kind: 'write', path: at(`${snake(req.name)}_view.py`), content: await renderTemplate('django/view.py.ejs', { name: pascal(req.name) }), ifExists: 'skip' });
+        operations.push({
+          kind: 'write',
+          path: at(`${snake(req.name)}_view.py`),
+          content: await renderTemplate('django/view.py.ejs', { name: pascal(req.name) }),
+          ifExists: 'skip',
+        });
         break;
       case 'resource': {
         const view = await renderTemplate('django/viewset.py.ejs', n);
@@ -118,14 +182,27 @@ const files: GeneratorStrategy = {
             label: `add ${n.model}Serializer`,
             createWith: '',
             apply: async (current) =>
-              appendCode(current, new RegExp(`^class ${n.model}Serializer\\b`, 'm'), '', await renderTemplate('django/serializer.py.ejs', { ...n, mongodb }), [['rest_framework', 'serializers'], ['.models', n.model]]),
+              appendCode(
+                current,
+                new RegExp(`^class ${n.model}Serializer\\b`, 'm'),
+                '',
+                await renderTemplate('django/serializer.py.ejs', { ...n, mongodb }),
+                [
+                  ['rest_framework', 'serializers'],
+                  ['.models', n.model],
+                ],
+              ),
           },
           {
             kind: 'patch',
             path: at('views.py'),
             label: `add ${n.model}ViewSet`,
             apply: (current) =>
-              appendCode(current, new RegExp(`^class ${n.model}ViewSet\\b`, 'm'), '# Create your views here.', view, [['rest_framework', 'viewsets'], ['.models', n.model], ['.serializers', `${n.model}Serializer`]]),
+              appendCode(current, new RegExp(`^class ${n.model}ViewSet\\b`, 'm'), '# Create your views here.', view, [
+                ['rest_framework', 'viewsets'],
+                ['.models', n.model],
+                ['.serializers', `${n.model}Serializer`],
+              ]),
           },
           ...(req.tests
             ? [
@@ -134,7 +211,16 @@ const files: GeneratorStrategy = {
                   path: at('tests.py'),
                   label: `test /${n.route}/`,
                   apply: async (current: string) =>
-                    appendCode(current, new RegExp(`^class ${n.model}ApiTests\\b`, 'm'), '# Create your tests here.', await renderTemplate('django/tests.py.ejs', n), [['django.test', 'TestCase'], ['.models', n.model]]),
+                    appendCode(
+                      current,
+                      new RegExp(`^class ${n.model}ApiTests\\b`, 'm'),
+                      '# Create your tests here.',
+                      await renderTemplate('django/tests.py.ejs', n),
+                      [
+                        ['django.test', 'TestCase'],
+                        ['.models', n.model],
+                      ],
+                    ),
                 },
               ]
             : []),
@@ -142,7 +228,11 @@ const files: GeneratorStrategy = {
       }
     }
     if (req.kind === 'model' || req.kind === 'resource') {
-      operations.push({ kind: 'note', level: 'todo', text: `${req.fields.length > 0 ? 'To create the table,' : `Add the fields you need to ${n.feature}/models.py, then`} run "uv run python manage.py makemigrations" and "uv run python manage.py migrate" in ${ctx.app.path}/.` });
+      operations.push({
+        kind: 'note',
+        level: 'todo',
+        text: `${req.fields.length > 0 ? 'To create the table,' : `Add the fields you need to ${n.feature}/models.py, then`} run "uv run python manage.py makemigrations" and "uv run python manage.py migrate" in ${ctx.app.path}/.`,
+      });
     }
     return operations;
   },
@@ -157,7 +247,18 @@ const register: GeneratorStrategy = {
   async plan(req, ctx) {
     const n = names(req);
     const operations: Operation[] = [
-      { kind: 'patch', path: await configFile(ctx, 'settings.py'), label: `add ${n.feature} to INSTALLED_APPS`, apply: (current) => applyAll(current, [(s) => (new RegExp(`["']${n.feature}\\.apps\\.`).test(s) ? { status: 'already-applied' } : addToList(s, 'INSTALLED_APPS', `"${n.feature}"`))]) },
+      {
+        kind: 'patch',
+        path: await configFile(ctx, 'settings.py'),
+        label: `add ${n.feature} to INSTALLED_APPS`,
+        apply: (current) =>
+          applyAll(current, [
+            (s) =>
+              new RegExp(`["']${n.feature}\\.apps\\.`).test(s)
+                ? { status: 'already-applied' }
+                : addToList(s, 'INSTALLED_APPS', `"${n.feature}"`),
+          ]),
+      },
     ];
     if (req.kind === 'resource') {
       const cls = `${n.model}ViewSet`;
@@ -166,12 +267,21 @@ const register: GeneratorStrategy = {
           kind: 'patch',
           path: join(ctx.appDir, n.feature, 'urls.py'),
           label: `route /${n.route}/`,
-          createWith: 'from rest_framework.routers import DefaultRouter\n\nrouter = DefaultRouter()\n\nurlpatterns = router.urls\n',
+          createWith:
+            'from rest_framework.routers import DefaultRouter\n\nrouter = DefaultRouter()\n\nurlpatterns = router.urls\n',
           apply(current) {
             const line = `router.register("${n.route}", ${cls})`;
             if (current.includes(line)) return { status: 'already-applied' };
-            if (!current.includes('\nurlpatterns = router.urls')) return { status: 'cannot-apply', reason: 'it does not use a router the way joinends writes it', manualStep: `Register ${cls} at "${n.route}".` };
-            const next = current.replace(/\n+urlpatterns = router\.urls/, () => `\n${line}\n\nurlpatterns = router.urls`);
+            if (!current.includes('\nurlpatterns = router.urls'))
+              return {
+                status: 'cannot-apply',
+                reason: 'it does not use a router the way joinends writes it',
+                manualStep: `Register ${cls} at "${n.route}".`,
+              };
+            const next = current.replace(
+              /\n+urlpatterns = router\.urls/,
+              () => `\n${line}\n\nurlpatterns = router.urls`,
+            );
             return { status: 'changed', content: addImport(next, '.views', cls) };
           },
         },
@@ -179,7 +289,8 @@ const register: GeneratorStrategy = {
           kind: 'patch',
           path: await configFile(ctx, 'urls.py'),
           label: `include ${n.feature}.urls`,
-          apply: (current) => addRoute(current, `path("", include("${n.feature}.urls"))`, [{ module: 'django.urls', name: 'include' }]),
+          apply: (current) =>
+            addRoute(current, `path("", include("${n.feature}.urls"))`, [{ module: 'django.urls', name: 'include' }]),
         },
       );
     }
@@ -189,7 +300,10 @@ const register: GeneratorStrategy = {
         kind: 'patch',
         path: await configFile(ctx, 'urls.py'),
         label: `route /${kebab(req.name)}/`,
-        apply: (current) => addRoute(current, `path("${kebab(req.name)}/", ${cls}.as_view())`, [{ module: `${n.feature}.${snake(req.name)}_view`, name: cls }]),
+        apply: (current) =>
+          addRoute(current, `path("${kebab(req.name)}/", ${cls}.as_view())`, [
+            { module: `${n.feature}.${snake(req.name)}_view`, name: cls },
+          ]),
       });
     }
     return operations;

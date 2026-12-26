@@ -8,7 +8,9 @@ export type GeneratorKind = z.infer<typeof GeneratorKind>;
 
 export const GenerateRequestSchema = z.strictObject({
   kind: GeneratorKind,
-  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]*$/, 'use letters, digits, dashes or underscores, starting with a letter'),
+  name: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, 'use letters, digits, dashes or underscores, starting with a letter'),
   feature: z
     .string()
     .regex(/^[A-Za-z][A-Za-z0-9_-]*$/)
@@ -62,7 +64,7 @@ export async function resolveStrategies(
   for (const s of [...all].sort((a, b) => a.tier - b.tier)) {
     if (!s.covers.some((c) => open.has(c)) || !(await s.supports(req, ctx))) continue;
     chain.push(s);
-    s.covers.forEach((c) => open.delete(c));
+    for (const c of s.covers) open.delete(c);
   }
   // Files must exist before they can be registered.
   chain.sort((a, b) => Number(b.covers.includes('files')) - Number(a.covers.includes('files')));

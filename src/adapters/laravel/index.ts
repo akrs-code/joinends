@@ -8,14 +8,33 @@ import { addComposerPackages, phpDependencies, phpRequirements } from '../_share
 import { laravelGenerators, ROUTE_ANCHOR, routeFile } from './generators.js';
 
 // https://laravel.com/docs/13.x/deployment#server-requirements
-const EXTENSIONS = ['ctype', 'curl', 'dom', 'fileinfo', 'filter', 'hash', 'mbstring', 'openssl', 'pcre', 'pdo', 'session', 'tokenizer', 'xml'];
+const EXTENSIONS = [
+  'ctype',
+  'curl',
+  'dom',
+  'fileinfo',
+  'filter',
+  'hash',
+  'mbstring',
+  'openssl',
+  'pcre',
+  'pdo',
+  'session',
+  'tokenizer',
+  'xml',
+];
 
 export function allowOrigins(source: string, origins: string[]): PatchResult {
   const extended = addOrigins(source, origins);
-  if (extended !== null) return extended === source ? { status: 'already-applied' } : { status: 'changed', content: extended };
+  if (extended !== null)
+    return extended === source ? { status: 'already-applied' } : { status: 'changed', content: extended };
   const value = `'allowed_origins' => explode(',', env('CORS_ORIGINS', '${origins.join(',')}')),`;
   if (!source.includes("'allowed_origins' => ['*'],")) {
-    return { status: 'cannot-apply', reason: 'allowed_origins was already changed', manualStep: `Make sure allowed_origins includes ${origins.join(' and ')}.` };
+    return {
+      status: 'cannot-apply',
+      reason: 'allowed_origins was already changed',
+      manualStep: `Make sure allowed_origins includes ${origins.join(' and ')}.`,
+    };
   }
   return { status: 'changed', content: source.replace("'allowed_origins' => ['*'],", () => value) };
 }
@@ -27,7 +46,10 @@ function addAnchor(ctx: AppContext, file = routeFile(ctx)): Operation {
     label: `add the ${ROUTE_ANCHOR} marker for generated routes`,
     apply(current) {
       if (current.includes(ROUTE_ANCHOR)) return { status: 'already-applied' };
-      return { status: 'changed', content: `${current.trimEnd()}\n\n// Generated routes are added above this line. ${ROUTE_ANCHOR}\n` };
+      return {
+        status: 'changed',
+        content: `${current.trimEnd()}\n\n// Generated routes are added above this line. ${ROUTE_ANCHOR}\n`,
+      };
     },
   };
 }
@@ -37,7 +59,9 @@ const boost = (ctx: AppContext, args: string[]): Operation => ({
   bin: 'php',
   args: ['artisan', ...args, '--no-interaction'],
   cwd: ctx.appDir,
-  touches: ['.claude', '.agents', '.ai', '.cursor', '.mcp.json', 'AGENTS.md', 'CLAUDE.md', 'boost.json'].map((p) => join(ctx.appDir, p)),
+  touches: ['.claude', '.agents', '.ai', '.cursor', '.mcp.json', 'AGENTS.md', 'CLAUDE.md', 'boost.json'].map((p) =>
+    join(ctx.appDir, p),
+  ),
   expect: 'guidelines, skills and an MCP server for AI agents',
 });
 
@@ -63,7 +87,12 @@ export const laravel: FrameworkAdapter = {
         kind: 'run',
         bin: 'composer',
         args: [
-          'create-project', 'laravel/laravel', basename(appDir), '^13.0', '--no-interaction', '--prefer-dist',
+          'create-project',
+          'laravel/laravel',
+          basename(appDir),
+          '^13.0',
+          '--no-interaction',
+          '--prefer-dist',
           ...(install ? [] : ['--no-install', '--no-scripts']),
         ],
         cwd: dirname(appDir),
@@ -96,7 +125,11 @@ export const laravel: FrameworkAdapter = {
         creates: [join(ctx.appDir, 'routes', 'api.php')],
       },
       addAnchor(ctx),
-      { kind: 'note', level: 'todo', text: `Run "php artisan migrate" in ${ctx.app.path}/ to create the Sanctum token table.` },
+      {
+        kind: 'note',
+        level: 'todo',
+        text: `Run "php artisan migrate" in ${ctx.app.path}/ to create the Sanctum token table.`,
+      },
     ];
   },
 
@@ -115,7 +148,10 @@ export const laravel: FrameworkAdapter = {
       role: (await ctx.exists(join(dir, 'routes', 'api.php'))) ? 'api' : 'fullstack',
       port: 8000,
       portFixed: false,
-      warnings: version === '13' ? [] : [`uses Laravel ${version}. joinends is tested with Laravel 13, so check what "joinends add" installs.`],
+      warnings:
+        version === '13'
+          ? []
+          : [`uses Laravel ${version}. joinends is tested with Laravel 13, so check what "joinends add" installs.`],
     };
   },
   adopt: async (ctx) => [addAnchor(ctx)],
@@ -124,8 +160,11 @@ export const laravel: FrameworkAdapter = {
     baseUrl: async ({ app }) => `http://localhost:${app.port ?? 8000}/api`,
     async missing(ctx) {
       // An app without API routes, or one created with --no-install. A folder that is not there yet is a dry run.
-      const ready = !(await ctx.exists(join(ctx.appDir, 'artisan'))) || (await ctx.exists(join(ctx.appDir, 'routes', 'api.php')));
-      return ready ? null : `${ctx.app.id} has no API routes yet. Run "php artisan install:api" in ${ctx.app.path === '.' ? 'the project folder' : `${ctx.app.path}/`}, then "joinends connect".`;
+      const ready =
+        !(await ctx.exists(join(ctx.appDir, 'artisan'))) || (await ctx.exists(join(ctx.appDir, 'routes', 'api.php')));
+      return ready
+        ? null
+        : `${ctx.app.id} has no API routes yet. Run "php artisan install:api" in ${ctx.app.path === '.' ? 'the project folder' : `${ctx.app.path}/`}, then "joinends connect".`;
     },
     async accept(ctx, origins) {
       const at = (path: string): string => join(ctx.appDir, ...path.split('/'));
@@ -133,17 +172,40 @@ export const laravel: FrameworkAdapter = {
       return [
         ...((await ctx.exists(at('config/cors.php')))
           ? []
-          : [{ kind: 'run' as const, bin: 'php', args: ['artisan', 'config:publish', 'cors', '--no-interaction'], cwd: ctx.appDir, touches: [at('config')], creates: [at('config/cors.php')], expect: 'adds config/cors.php' }]),
-        { kind: 'patch', path: at('config/cors.php'), label: `let ${origins.join(' and ')} call it`, apply: (current) => allowOrigins(current, origins) },
+          : [
+              {
+                kind: 'run' as const,
+                bin: 'php',
+                args: ['artisan', 'config:publish', 'cors', '--no-interaction'],
+                cwd: ctx.appDir,
+                touches: [at('config')],
+                creates: [at('config/cors.php')],
+                expect: 'adds config/cors.php',
+              },
+            ]),
+        {
+          kind: 'patch',
+          path: at('config/cors.php'),
+          label: `let ${origins.join(' and ')} call it`,
+          apply: (current) => allowOrigins(current, origins),
+        },
         addAnchor(ctx, 'routes/api.php'),
-        { kind: 'patch', path: at('routes/api.php'), label: route, apply: (current) => insertAtAnchor(current, ROUTE_ANCHOR, route) },
+        {
+          kind: 'patch',
+          path: at('routes/api.php'),
+          label: route,
+          apply: (current) => insertAtAnchor(current, ROUTE_ANCHOR, route),
+        },
         originsInEnv(at('.env.example'), origins),
       ];
     },
   },
   nativeSkills: {
     'laravel-boost': {
-      add: async (ctx) => [...(await addComposerPackages(ctx, { runtime: [], dev: ['laravel/boost:^2.11'] })), boost(ctx, ['boost:install', '--guidelines', '--skills', '--mcp'])],
+      add: async (ctx) => [
+        ...(await addComposerPackages(ctx, { runtime: [], dev: ['laravel/boost:^2.11'] })),
+        boost(ctx, ['boost:install', '--guidelines', '--skills', '--mcp']),
+      ],
       // "boost:update" refuses unless the AI tools were picked by hand. Installing again also refreshes everything.
       update: async (ctx) => [boost(ctx, ['boost:install', '--guidelines', '--skills', '--mcp'])],
     },

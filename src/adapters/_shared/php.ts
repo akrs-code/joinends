@@ -13,7 +13,10 @@ export function phpRequirements(range: string, extensions: string[]): RuntimeReq
       installHint: {
         win32: { text: 'Install Laravel Herd, or PHP from windows.php.net', url: 'https://herd.laravel.com/windows' },
         darwin: { text: 'brew install php, or install Laravel Herd', url: 'https://herd.laravel.com' },
-        linux: { text: 'Install php-cli with your package manager', url: 'https://www.php.net/manual/en/install.unix.php' },
+        linux: {
+          text: 'Install php-cli with your package manager',
+          url: 'https://www.php.net/manual/en/install.unix.php',
+        },
       },
     },
     {
@@ -32,7 +35,10 @@ export function phpRequirements(range: string, extensions: string[]): RuntimeReq
 
 export async function addComposerPackages(ctx: AppContext, req: PackageRequest): Promise<Operation[]> {
   const text = await ctx.read(join(ctx.appDir, 'composer.json'));
-  const json = (text ? JSON.parse(text) : {}) as { require?: Record<string, string>; 'require-dev'?: Record<string, string> };
+  const json = (text ? JSON.parse(text) : {}) as {
+    require?: Record<string, string>;
+    'require-dev'?: Record<string, string>;
+  };
   const present = new Set([...Object.keys(json.require ?? {}), ...Object.keys(json['require-dev'] ?? {})]);
   const add = (specs: string[], dev: boolean): Operation[] => {
     const missing = specs.filter((s) => !present.has(s.replace(/:.*$/, '')));

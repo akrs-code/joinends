@@ -26,7 +26,15 @@ function column(field: Field, dialect: string): string {
 
 /** MongoDB has no type for a day without a time, so a day is kept as text. */
 function prop(field: Field): string {
-  const type = { string: 'String', text: 'String', integer: 'Number', number: 'Number', boolean: 'Boolean', date: 'String', datetime: 'Date' }[field.type];
+  const type = {
+    string: 'String',
+    text: 'String',
+    integer: 'Number',
+    number: 'Number',
+    boolean: 'Boolean',
+    date: 'String',
+    datetime: 'Date',
+  }[field.type];
   return field.required ? '{ required: true }' : `{ type: ${type} }`;
 }
 
@@ -46,8 +54,20 @@ function rules(field: Field): string[] {
 
 /** What the templates need to know about the fields. */
 export function fieldData(fields: readonly Field[], dialect: string) {
-  const all = fields.map((f) => ({ key: camel(f.name), ts: tsField(f).replace(/^\w+: |;$/g, ''), column: column(f, dialect), prop: prop(f), rules: rules(f) }));
+  const all = fields.map((f) => ({
+    key: camel(f.name),
+    ts: tsField(f).replace(/^\w+: |;$/g, ''),
+    column: column(f, dialect),
+    prop: prop(f),
+    rules: rules(f),
+  }));
   const names = new Set(all.flatMap((f) => f.rules).map((r) => /^@(\w+)/.exec(r)?.[1] ?? ''));
   const usesType = names.delete('Type');
-  return { fields: all, usesType, rules: [...names].sort().join(', '), required: fields.some((f) => f.required), body: jsBody(fields) };
+  return {
+    fields: all,
+    usesType,
+    rules: [...names].sort().join(', '),
+    required: fields.some((f) => f.required),
+    body: jsBody(fields),
+  };
 }

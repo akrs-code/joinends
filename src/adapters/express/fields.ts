@@ -57,6 +57,14 @@ export function zodField(field: Field): string {
 
 /** MongoDB has no type for a day without a time, so a day is kept as text. */
 export function mongooseField(field: Field): string {
-  const type = { string: 'String', text: 'String', integer: 'Number', number: 'Number', boolean: 'Boolean', date: 'String', datetime: 'Date' }[field.type];
+  const type = {
+    string: 'String',
+    text: 'String',
+    integer: 'Number',
+    number: 'Number',
+    boolean: 'Boolean',
+    date: 'String',
+    datetime: 'Date',
+  }[field.type];
   return `${camel(field.name)}: { type: ${type}${field.required ? ', required: true' : ''} },`;
 }

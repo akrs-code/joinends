@@ -27,7 +27,16 @@ export const react: FrameworkAdapter = {
       {
         kind: 'run',
         bin: 'npx',
-        args: ['-y', 'create-vite@9', basename(appDir), '--template', 'react-ts', '--no-interactive', '--eslint', '--no-immediate'],
+        args: [
+          '-y',
+          'create-vite@9',
+          basename(appDir),
+          '--template',
+          'react-ts',
+          '--no-interactive',
+          '--eslint',
+          '--no-immediate',
+        ],
         cwd: dirname(appDir),
         touches: [appDir],
         expect: 'React, TypeScript, ESLint',

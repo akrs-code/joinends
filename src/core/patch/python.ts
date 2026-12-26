@@ -32,7 +32,12 @@ export function findBracketed(source: string, name: string, bracket: '[' | '{'):
 /** Adds an item to a top-level Python list, at the end or in front of another item. */
 export function addToList(source: string, name: string, item: string, opts: { before?: string } = {}): PatchResult {
   const at = findBracketed(source, name, '[');
-  if (!at) return { status: 'cannot-apply', reason: `${name} is not a plain list`, manualStep: `Add ${item} to ${name}${opts.before ? `, above ${opts.before}` : ''}.` };
+  if (!at)
+    return {
+      status: 'cannot-apply',
+      reason: `${name} is not a plain list`,
+      manualStep: `Add ${item} to ${name}${opts.before ? `, above ${opts.before}` : ''}.`,
+    };
   const body = source.slice(at.start + 1, at.end);
   const plain = body.replace(/#.*$/gm, '').replaceAll("'", '"');
   if (plain.includes(item.replaceAll("'", '"'))) return { status: 'already-applied' };
@@ -41,13 +46,21 @@ export function addToList(source: string, name: string, item: string, opts: { be
   if (opts.before) {
     const quoted = opts.before.replace(/["']/g, '["\']').replaceAll('.', '\\.');
     const line = new RegExp(`^[ \\t]*${quoted}`, 'm').exec(body);
-    if (!line) return { status: 'cannot-apply', reason: `${opts.before} is not in ${name}`, manualStep: `Add ${item} to ${name}, near the top.` };
+    if (!line)
+      return {
+        status: 'cannot-apply',
+        reason: `${opts.before} is not in ${name}`,
+        manualStep: `Add ${item} to ${name}, near the top.`,
+      };
     const cut = at.start + 1 + line.index;
     return { status: 'changed', content: `${source.slice(0, cut)}${indent}${item},\n${source.slice(cut)}` };
   }
   if (!body.includes('\n')) {
     const items = body.trim().replace(/,$/, '');
-    return { status: 'changed', content: `${source.slice(0, at.start + 1)}\n${items ? `${indent}${items},\n` : ''}${indent}${item},\n${source.slice(at.end)}` };
+    return {
+      status: 'changed',
+      content: `${source.slice(0, at.start + 1)}\n${items ? `${indent}${items},\n` : ''}${indent}${item},\n${source.slice(at.end)}`,
+    };
   }
   // The last item may lack its comma, and a comment may follow it.
   const lines = body.split('\n');
@@ -72,9 +85,15 @@ export function addImport(source: string, module: string, name?: string): string
     const escaped = module.replaceAll('.', '\\.');
     const wanted = new RegExp(`(^|[\\s,(])${name}\\s*(,|\\)|$|#)`);
     const same = lines.findIndex((l) => new RegExp(`^from ${escaped} import [\\w ,]+$`).test(l));
-    if (lines.some((l) => l.startsWith(`from ${module} import `) && wanted.test(l.slice(`from ${module} import `.length)))) return source;
+    if (
+      lines.some((l) => l.startsWith(`from ${module} import `) && wanted.test(l.slice(`from ${module} import `.length)))
+    )
+      return source;
     if (same >= 0 && !/ as /.test(`${lines[same]} ${name}`)) {
-      const names = (lines[same] ?? '').slice(`from ${module} import `.length).split(',').map((n) => n.trim());
+      const names = (lines[same] ?? '')
+        .slice(`from ${module} import `.length)
+        .split(',')
+        .map((n) => n.trim());
       lines[same] = `from ${module} import ${[...names, name].sort().join(', ')}`;
       return lines.join('\n');
     }

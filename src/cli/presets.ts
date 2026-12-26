@@ -2,10 +2,10 @@ import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
+import { appContext, planContext } from '../core/context.js';
 import { type App, JS_MANAGERS, type Manifest } from '../core/contracts/manifest.js';
 import { Slug } from '../core/contracts/primitives.js';
-import { appContext, planContext } from '../core/context.js';
-import { UserError, UsageError } from '../core/errors.js';
+import { UsageError, UserError } from '../core/errors.js';
 import { readText, writeAtomic } from '../core/executor/files.js';
 import type { Registry } from '../core/registry.js';
 import { defaultConnection } from '../layouts/connect.js';
@@ -33,7 +33,11 @@ export type Preset = z.infer<typeof PresetSchema>;
 const folder = (): string => process.env['JOINENDS_PRESET_DIR'] ?? join(homedir(), '.joinends', 'presets');
 
 export function presetFile(name: string): string {
-  if (!Slug.safeParse(name).success) throw new UsageError(`"${name}" cannot be used as a preset name.`, 'Use lower-case letters, digits and dashes, starting with a letter.');
+  if (!Slug.safeParse(name).success)
+    throw new UsageError(
+      `"${name}" cannot be used as a preset name.`,
+      'Use lower-case letters, digits and dashes, starting with a letter.',
+    );
   return join(folder(), `${name}.json`);
 }
 
@@ -42,7 +46,11 @@ export async function presetNames(): Promise<string[]> {
     if (e.code === 'ENOENT') return [];
     throw e;
   });
-  return files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((n) => Slug.safeParse(n).success).sort();
+  return files
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => f.slice(0, -5))
+    .filter((n) => Slug.safeParse(n).success)
+    .sort();
 }
 
 function parse(text: string, file: string): Preset {
@@ -53,7 +61,10 @@ function parse(text: string, file: string): Preset {
     throw new UserError(`${file} is not valid JSON: ${(error as Error).message}`);
   }
   const parsed = PresetSchema.safeParse(data);
-  if (!parsed.success) throw new UserError(`${file} is not a preset joinends can read:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n')}`);
+  if (!parsed.success)
+    throw new UserError(
+      `${file} is not a preset joinends can read:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n')}`,
+    );
   return parsed.data;
 }
 
@@ -64,7 +75,12 @@ export async function loadPreset(given: string, cwd: string): Promise<Preset> {
   const text = await readText(file);
   if (text !== null) return parse(text, file);
   const names = await presetNames();
-  throw new UsageError(isFile ? `${file} does not exist.` : `There is no preset called "${given}".`, names.length > 0 ? `Saved presets: ${names.join(', ')}` : 'Save one with "joinends preset save <name>" in a project.');
+  throw new UsageError(
+    isFile ? `${file} does not exist.` : `There is no preset called "${given}".`,
+    names.length > 0
+      ? `Saved presets: ${names.join(', ')}`
+      : 'Save one with "joinends preset save <name>" in a project.',
+  );
 }
 
 export async function savePreset(name: string, preset: Preset): Promise<string> {
@@ -77,7 +93,9 @@ export async function savePreset(name: string, preset: Preset): Promise<string> 
 export const removePreset = (name: string): Promise<void> => rm(presetFile(name));
 
 /** The app that init gives the database to. */
-export const databaseHolder = <T extends { side: 'frontend' | 'backend'; clientOnly: boolean }>(apps: T[]): T | undefined => apps.find((a) => a.side === 'backend') ?? apps.find((a) => !a.clientOnly);
+export const databaseHolder = <T extends { side: 'frontend' | 'backend'; clientOnly: boolean }>(
+  apps: T[],
+): T | undefined => apps.find((a) => a.side === 'backend') ?? apps.find((a) => !a.clientOnly);
 
 /** Turns a project back into the answers that would make one like it. */
 export async function presetFrom(root: string, manifest: Manifest, registry: Registry): Promise<Preset> {
@@ -97,19 +115,33 @@ export async function presetFrom(root: string, manifest: Manifest, registry: Reg
   const holder = databaseHolder(
     ordered.map((app) => {
       const adapter = registry.adapter(app.framework);
-      return { app, clientOnly: adapter.clientOnly === true, side: slot(app) ?? (adapter.sides.includes('frontend') ? ('frontend' as const) : ('backend' as const)) };
+      return {
+        app,
+        clientOnly: adapter.clientOnly === true,
+        side: slot(app) ?? (adapter.sides.includes('frontend') ? ('frontend' as const) : ('backend' as const)),
+      };
     }),
   )?.app;
   const db = Object.keys(holder?.recipes ?? {}).find((id) => id.startsWith('db:'));
-  const add = Object.fromEntries(ordered.map((a) => [a.id, Object.keys(a.recipes).filter((id) => !(a === holder && id === db))] as const).filter(([, ids]) => ids.length > 0));
+  const add = Object.fromEntries(
+    ordered
+      .map((a) => [a.id, Object.keys(a.recipes).filter((id) => !(a === holder && id === db))] as const)
+      .filter(([, ids]) => ids.length > 0),
+  );
 
   const pair = defaultConnection(manifest, registry);
-  const connected = pair ? /^\s*CORS_ORIGINS\s*=/m.test((await readText(join(appContext(planContext(root, manifest), pair.api).appDir, '.env.example'))) ?? '') : null;
+  const connected = pair
+    ? /^\s*CORS_ORIGINS\s*=/m.test(
+        (await readText(join(appContext(planContext(root, manifest), pair.api).appDir, '.env.example'))) ?? '',
+      )
+    : null;
   return {
     presetVersion: 1,
     ...(frontend || others.length === 0 ? { frontend: frontend?.framework ?? 'none' } : {}),
     ...(backend || others.length === 0 ? { backend: backend?.framework ?? 'none' } : {}),
-    app: others.map((a) => [a.id, a.framework, ...(a.ecosystem === 'js' && a.packageManager !== pm ? [a.packageManager] : [])].join(':')),
+    app: others.map((a) =>
+      [a.id, a.framework, ...(a.ecosystem === 'js' && a.packageManager !== pm ? [a.packageManager] : [])].join(':'),
+    ),
     ...(pm ? { pm } : {}),
     db: db?.slice(3) ?? 'none',
     ...(layout.repo === 'single' ? {} : { layout: layout.repo }),
@@ -125,7 +157,22 @@ export async function presetFrom(root: string, manifest: Manifest, registry: Reg
 /** One line for lists, such as "Next.js + Laravel, PostgreSQL, monorepo". */
 export function describePreset(preset: Preset, registry: Registry): string {
   const name = (id: string): string => registry.adapters.get(id)?.displayName ?? id;
-  const apps = [preset.frontend, preset.backend, ...preset.app.map((a) => a.split(':')[1])].filter((id): id is string => id !== undefined && id !== 'none');
+  const apps = [preset.frontend, preset.backend, ...preset.app.map((a) => a.split(':')[1])].filter(
+    (id): id is string => id !== undefined && id !== 'none',
+  );
   const db = registry.recipes.get(`db:${preset.db}`)?.title;
-  return [apps.map(name).join(' + '), db, preset.layout === 'monorepo' ? 'monorepo' : null, ...new Set(Object.values(preset.add).flat().map((id) => registry.recipes.get(id)?.title ?? id)), preset.compose ? 'Docker' : null, preset.ci ? 'GitHub tests' : null].filter(Boolean).join(', ');
+  return [
+    apps.map(name).join(' + '),
+    db,
+    preset.layout === 'monorepo' ? 'monorepo' : null,
+    ...new Set(
+      Object.values(preset.add)
+        .flat()
+        .map((id) => registry.recipes.get(id)?.title ?? id),
+    ),
+    preset.compose ? 'Docker' : null,
+    preset.ci ? 'GitHub tests' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
 }

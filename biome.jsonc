@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/**", "test/**", "*.ts", "*.json", "*.jsonc", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "correctness": {
+        // [^] means "any character, also a new line", and the tests use it on purpose.
+        "noEmptyCharacterClassInRegex": "off"
+      },
+      "suspicious": {
+        // "${...}" in a plain string is right here: it is code for Spring, GitHub Actions and others.
+        "noTemplateCurlyInString": "off",
+        "noAssignInExpressions": "off"
+      },
+      // Record keys are read as env['KEY'], so that they look different from known properties.
+      "complexity": { "useLiteralKeys": "off" }
+    }
+  }
+}

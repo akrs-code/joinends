@@ -8,7 +8,10 @@ const words = (name: string): string[] =>
     .map((w) => w.toLowerCase());
 
 export const kebab = (name: string): string => words(name).join('-');
-export const pascal = (name: string): string => words(name).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+export const pascal = (name: string): string =>
+  words(name)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join('');
 export const camel = (name: string): string => {
   const joined = pascal(name);
   return joined.charAt(0).toLowerCase() + joined.slice(1);

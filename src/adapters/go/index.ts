@@ -24,7 +24,12 @@ export function addAnchor(source: string): PatchResult {
   if (source.includes(ROUTE_ANCHOR)) return { status: 'already-applied' };
   const created = CREATED.exec(source);
   const marker = `// Generated routes are added above this line. ${ROUTE_ANCHOR}`;
-  if (!created) return { status: 'cannot-apply', reason: 'the line that creates the router was not found', manualStep: `Put this line where you add routes:\n${marker}` };
+  if (!created)
+    return {
+      status: 'cannot-apply',
+      reason: 'the line that creates the router was not found',
+      manualStep: `Put this line where you add routes:\n${marker}`,
+    };
   const indent = /^[ \t]*/.exec(created[0])?.[0] ?? '\t';
   return { status: 'changed', content: source.replace(created[0], () => `${created[0]}${indent}${marker}\n`) };
 }
@@ -46,19 +51,48 @@ export const go: FrameworkAdapter = {
   // Go has no project generator. "go mod init" makes the module; the server uses Go's own net/http.
   async scaffold(ctx) {
     const { appDir, app } = ctx;
-    const module = `example.com/${basename(appDir).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[._-]+|[._-]+$/g, '') || 'app'}`;
+    const module = `example.com/${
+      basename(appDir)
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, '-')
+        .replace(/^[._-]+|[._-]+$/g, '') || 'app'
+    }`;
     const data = { module, port: app.port ?? DEFAULT_PORT, routes: ROUTE_ANCHOR, setup: SETUP_ANCHOR };
-    const file = async (path: string, template: string): Promise<Operation> => ({ kind: 'write', path: join(appDir, ...path.split('/')), content: await renderTemplate(`go/${template}.ejs`, data), ifExists: 'skip' });
+    const file = async (path: string, template: string): Promise<Operation> => ({
+      kind: 'write',
+      path: join(appDir, ...path.split('/')),
+      content: await renderTemplate(`go/${template}.ejs`, data),
+      ifExists: 'skip',
+    });
     return [
       await file('main.go', 'main.go'),
       await file('internal/web/web.go', 'web.go'),
-      { kind: 'run', bin: 'go', args: ['mod', 'init', module], cwd: appDir, touches: goFiles(ctx), expect: 'go.mod', creates: [join(appDir, 'go.mod')] },
+      {
+        kind: 'run',
+        bin: 'go',
+        args: ['mod', 'init', module],
+        cwd: appDir,
+        touches: goFiles(ctx),
+        expect: 'go.mod',
+        creates: [join(appDir, 'go.mod')],
+      },
       goTidy(ctx),
     ];
   },
 
   async normalize(ctx) {
-    return [ensureLines(join(ctx.appDir, '.gitignore'), 'ignore build output and secrets', ['/bin/', '*.exe', '*.test', '*.out', '.env', '.env.*', '!.env.example', '.DS_Store'])];
+    return [
+      ensureLines(join(ctx.appDir, '.gitignore'), 'ignore build output and secrets', [
+        '/bin/',
+        '*.exe',
+        '*.test',
+        '*.out',
+        '.env',
+        '.env.*',
+        '!.env.example',
+        '.DS_Store',
+      ]),
+    ];
   },
 
   addPackages: addGoPackages,
@@ -70,11 +104,27 @@ export const go: FrameworkAdapter = {
     const main = await ctx.read(join(dir, 'main.go'));
     if (!main || !CREATED.test(main) || !(await ctx.exists(join(dir, 'go.mod')))) return null;
     const port = /\bPORT"\), "(\d+)"/.exec(main)?.[1] ?? /"[\w.]*:(\d{2,5})"/.exec(main)?.[1];
-    return { packageManager: 'go', role: 'api', port: port ? Number(port) : DEFAULT_PORT, portFixed: !main.includes('"PORT"'), warnings: [] };
+    return {
+      packageManager: 'go',
+      role: 'api',
+      port: port ? Number(port) : DEFAULT_PORT,
+      portFixed: !main.includes('"PORT"'),
+      warnings: [],
+    };
   },
   adopt: async (ctx) => [
-    { kind: 'patch', path: join(ctx.appDir, 'main.go'), label: `add the ${ROUTE_ANCHOR} marker for generated routes`, apply: addAnchor },
-    { kind: 'write', path: join(ctx.appDir, 'internal', 'web', 'web.go'), content: await renderTemplate('go/web.go.ejs', {}), ifExists: 'skip' },
+    {
+      kind: 'patch',
+      path: join(ctx.appDir, 'main.go'),
+      label: `add the ${ROUTE_ANCHOR} marker for generated routes`,
+      apply: addAnchor,
+    },
+    {
+      kind: 'write',
+      path: join(ctx.appDir, 'internal', 'web', 'web.go'),
+      content: await renderTemplate('go/web.go.ejs', {}),
+      ifExists: 'skip',
+    },
   ],
 
   asApi: {
@@ -85,7 +135,12 @@ export const go: FrameworkAdapter = {
       const web = `${await goModule(ctx)}/internal/web`;
       return [
         ...(await addGoPackages(ctx, { runtime: ['github.com/rs/cors@v1'], dev: [] })),
-        { kind: 'write', path: join(ctx.appDir, 'internal', 'web', 'web.go'), content: await renderTemplate('go/web.go.ejs', {}), ifExists: 'skip' },
+        {
+          kind: 'write',
+          path: join(ctx.appDir, 'internal', 'web', 'web.go'),
+          content: await renderTemplate('go/web.go.ejs', {}),
+          ifExists: 'skip',
+        },
         {
           kind: 'patch',
           path: cors,
@@ -93,10 +148,21 @@ export const go: FrameworkAdapter = {
           createWith: await renderTemplate('go/cors.go.ejs', { origins: '' }),
           apply(current) {
             const next = addOrigins(current, origins);
-            return next === null ? { status: 'cannot-apply', reason: 'cors.go looks different than expected', manualStep: `Allow ${origins.join(' and ')} there.` } : edited(current, next);
+            return next === null
+              ? {
+                  status: 'cannot-apply',
+                  reason: 'cors.go looks different than expected',
+                  manualStep: `Allow ${origins.join(' and ')} there.`,
+                }
+              : edited(current, next);
           },
         },
-        { kind: 'patch', path: main, label: 'use the list of allowed frontends', apply: (current) => wrapHandler(current, 'allowOrigins', muxName(current)) },
+        {
+          kind: 'patch',
+          path: main,
+          label: 'use the list of allowed frontends',
+          apply: (current) => wrapHandler(current, 'allowOrigins', muxName(current)),
+        },
         { kind: 'patch', path: main, label: `add the ${ROUTE_ANCHOR} marker for generated routes`, apply: addAnchor },
         {
           kind: 'patch',

@@ -1,16 +1,25 @@
-import { IndentationText, Node, Project, QuoteKind, type ObjectLiteralExpression } from 'ts-morph';
+import { IndentationText, Node, type ObjectLiteralExpression, Project, QuoteKind } from 'ts-morph';
 import type { PatchResult } from '../core/contracts/operations.js';
 
 /** Finds the object that a config file passes to a function such as defineNuxtConfig(). `edit` returns false when it cannot do its work. */
-export function editConfig(source: string, call: string, manualStep: string, edit: (options: ObjectLiteralExpression) => boolean): PatchResult {
+export function editConfig(
+  source: string,
+  call: string,
+  manualStep: string,
+  edit: (options: ObjectLiteralExpression) => boolean,
+): PatchResult {
   const indentationText = /^\t/m.test(source) ? IndentationText.Tab : IndentationText.TwoSpaces;
-  const file = new Project({ useInMemoryFileSystem: true, manipulationSettings: { quoteKind: QuoteKind.Single, indentationText, useTrailingCommas: true } }).createSourceFile('file.ts', source);
+  const file = new Project({
+    useInMemoryFileSystem: true,
+    manipulationSettings: { quoteKind: QuoteKind.Single, indentationText, useTrailingCommas: true },
+  }).createSourceFile('file.ts', source);
   const options = file
     .getDescendants()
     .filter(Node.isCallExpression)
     .find((c) => c.getExpression().getText() === call)
     ?.getArguments()[0];
-  if (!Node.isObjectLiteralExpression(options) || !edit(options)) return { status: 'cannot-apply', reason: `the settings in ${call}() look different than expected`, manualStep };
+  if (!Node.isObjectLiteralExpression(options) || !edit(options))
+    return { status: 'cannot-apply', reason: `the settings in ${call}() look different than expected`, manualStep };
   const content = file.getFullText();
   return content === source ? { status: 'already-applied' } : { status: 'changed', content };
 }
