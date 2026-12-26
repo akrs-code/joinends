@@ -2,6 +2,10 @@
 
 While the version starts with 0, commands and files may still change between releases.
 
+## 0.8.1
+
+A new README, with a picture of `joinends init` and a link to Discussions for questions. The commands work the same as in 0.8.0.
+
 ## 0.8.0
 
 New name: mixstack is now joinends. Another developer tool was already called MixStack.

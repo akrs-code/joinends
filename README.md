@@ -5,7 +5,7 @@
 
 Set up a project with any frontend and any backend, in one command.
 
-<img src=".github/media/choose-your-stack.png" width="560" alt="joinends init in a terminal. The project is named shop, the frontend is Next.js, and Laravel is selected in the list of backends: NestJS, Express, Laravel, Ruby on Rails, Django, FastAPI, Go, Spring Boot or none.">
+<img src="https://raw.githubusercontent.com/akrs-code/joinends/main/.github/media/choose-your-stack.png" width="560" alt="joinends init in a terminal. The project is named shop, the frontend is Next.js, and Laravel is selected in the list of backends: NestJS, Express, Laravel, Ruby on Rails, Django, FastAPI, Go, Spring Boot or none.">
 
 ```sh
 npx joinends init shop --frontend nextjs --backend laravel --db postgres
