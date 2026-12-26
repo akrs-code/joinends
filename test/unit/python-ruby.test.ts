@@ -101,7 +101,7 @@ describe('FastAPI', () => {
   const main = 'from fastapi import FastAPI\n\napp = FastAPI(title="x", lifespan=make())\n\n\n@app.get("/")\ndef root():\n    return {}\n';
   it('allows a frontend once, and later a second one', () => {
     const once = content(fastapiOrigins(main, [web]));
-    expect(once).toMatch(/app = FastAPI\(.*\)\napp\.add_middleware\(\n    CORSMiddleware/);
+    expect(once).toMatch(/app = FastAPI\(.*\)\napp\.add_middleware\(\n {4}CORSMiddleware/);
     expect(fastapiOrigins(once, [web]).status).toBe('already-applied');
     expect(content(fastapiOrigins(once, [admin]))).toContain(`${web},${admin}`);
   });

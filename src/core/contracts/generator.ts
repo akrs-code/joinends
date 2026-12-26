@@ -62,7 +62,7 @@ export async function resolveStrategies(
   for (const s of [...all].sort((a, b) => a.tier - b.tier)) {
     if (!s.covers.some((c) => open.has(c)) || !(await s.supports(req, ctx))) continue;
     chain.push(s);
-    s.covers.forEach((c) => open.delete(c));
+    for (const c of s.covers) open.delete(c);
   }
   // Files must exist before they can be registered.
   chain.sort((a, b) => Number(b.covers.includes('files')) - Number(a.covers.includes('files')));
