@@ -58,14 +58,25 @@ export const vue: FrameworkAdapter = {
         src: 'src/',
         key: 'VITE_API_URL',
         env: 'import.meta.env.VITE_API_URL',
-        page: async (helper) => [{ path: 'src/views/ConnectionCheck.vue', content: await renderTemplate('connect/vue-page.vue.ejs', { helper, up: '../' }) }],
+        page: async (helper) => [
+          {
+            path: 'src/views/ConnectionCheck.vue',
+            content: await renderTemplate('connect/vue-page.vue.ejs', { helper, up: '../' }),
+          },
+        ],
         settings: [
           {
             kind: 'patch',
             path: join(ctx.appDir, 'src', 'router', 'index.ts'),
             label: 'add the route /connection-check',
             createWith: '',
-            apply: (current) => addToArray(current, 'routes', "{ path: '/connection-check', component: () => import('../views/ConnectionCheck.vue') }", 'connection-check'),
+            apply: (current) =>
+              addToArray(
+                current,
+                'routes',
+                "{ path: '/connection-check', component: () => import('../views/ConnectionCheck.vue') }",
+                'connection-check',
+              ),
           },
         ],
       }),

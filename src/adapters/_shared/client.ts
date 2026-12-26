@@ -33,13 +33,44 @@ export async function connectClient(ctx: AppContext, apiUrl: string, files: Clie
   const start = existing.indexOf(address.before);
   const current = start < 0 ? undefined : existing.slice(start + address.before.length).split("'")[0];
   if (current !== undefined && current !== apiUrl) {
-    return [{ kind: 'note', level: 'todo', text: `${ctx.app.id} already calls ${current}, so that was kept. To call ${apiUrl} instead, change it in ${address.file}${files.key ? ` and set ${files.key}` : ''}.` }];
+    return [
+      {
+        kind: 'note',
+        level: 'todo',
+        text: `${ctx.app.id} already calls ${current}, so that was kept. To call ${apiUrl} instead, change it in ${address.file}${files.key ? ` and set ${files.key}` : ''}.`,
+      },
+    ];
   }
   return [
-    { kind: 'write', path: at(file), content: await renderTemplate('connect/api.ts.ejs', { imports: files.imports ?? '', perCall: files.perCall ?? false, value: files.address ? files.env : `${files.env} ?? '${apiUrl}'` }), ifExists: 'skip' },
-    ...(await files.page(helper)).map((p): Operation => ({ kind: 'write', path: at(p.path), content: p.content, ifExists: 'skip' })),
+    {
+      kind: 'write',
+      path: at(file),
+      content: await renderTemplate('connect/api.ts.ejs', {
+        imports: files.imports ?? '',
+        perCall: files.perCall ?? false,
+        value: files.address ? files.env : `${files.env} ?? '${apiUrl}'`,
+      }),
+      ifExists: 'skip',
+    },
+    ...(await files.page(helper)).map(
+      (p): Operation => ({ kind: 'write', path: at(p.path), content: p.content, ifExists: 'skip' }),
+    ),
     ...(files.settings ?? []),
-    ...(files.key ? [{ kind: 'env' as const, path: at('.env.example'), heading: 'Backend', replaceExisting: false, entries: [{ key: files.key, placeholder: apiUrl }] }] : []),
-    { kind: 'note', level: 'info', text: `To see ${ctx.app.id} call the backend, run "joinends dev" and open http://localhost:${ctx.app.port}/connection-check` },
+    ...(files.key
+      ? [
+          {
+            kind: 'env' as const,
+            path: at('.env.example'),
+            heading: 'Backend',
+            replaceExisting: false,
+            entries: [{ key: files.key, placeholder: apiUrl }],
+          },
+        ]
+      : []),
+    {
+      kind: 'note',
+      level: 'info',
+      text: `To see ${ctx.app.id} call the backend, run "joinends dev" and open http://localhost:${ctx.app.port}/connection-check`,
+    },
   ];
 }

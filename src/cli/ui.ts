@@ -1,8 +1,8 @@
 import { stripVTControlCharacters, styleText } from 'node:util';
 import { cancel, confirm, isCancel, select, text } from '@clack/prompts';
-import type { CheckResult } from '../core/preflight/check.js';
-import type { Note, Reporter } from '../core/executor/executor.js';
 import { AbortedError, UsageError } from '../core/errors.js';
+import type { Note, Reporter } from '../core/executor/executor.js';
+import type { CheckResult } from '../core/preflight/check.js';
 
 export interface GlobalOptions {
   dryRun?: boolean;
@@ -18,7 +18,9 @@ export class Ui implements Reporter {
   private readonly steps: { status: string; text: string; detail?: string }[] = [];
 
   constructor(readonly options: GlobalOptions) {
-    this.interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY && !options.yes && !options.json && !process.env['CI']);
+    this.interactive = Boolean(
+      process.stdin.isTTY && process.stdout.isTTY && !options.yes && !options.json && !process.env['CI'],
+    );
   }
 
   /** With --json, stdout holds only the JSON document. */
@@ -36,10 +38,16 @@ export class Ui implements Reporter {
 
   step(status: 'done' | 'same' | 'warn' | 'plan', message: string, detail?: string): void {
     this.steps.push({ status, text: message, ...(detail ? { detail } : {}) });
-    const icon = { done: styleText('green', '✓'), same: styleText('dim', '='), warn: styleText('yellow', '!'), plan: styleText('cyan', '•') }[status];
+    const icon = {
+      done: styleText('green', '✓'),
+      same: styleText('dim', '='),
+      warn: styleText('yellow', '!'),
+      plan: styleText('cyan', '•'),
+    }[status];
     const short = detail && !detail.includes('\n');
     this.line(`  ${icon} ${message}${short ? styleText('dim', `  (${detail})`) : ''}`);
-    if (detail && !short) for (const l of detail.split('\n')) this.line(styleText('dim', `      ${stripVTControlCharacters(l)}`));
+    if (detail && !short)
+      for (const l of detail.split('\n')) this.line(styleText('dim', `      ${stripVTControlCharacters(l)}`));
   }
 
   notes(notes: Note[]): void {
@@ -57,12 +65,17 @@ export class Ui implements Reporter {
   }
 
   result(ok: boolean, notes: Note[], extra: Record<string, unknown> = {}): void {
-    if (this.options.json) process.stdout.write(`${JSON.stringify({ ok, dryRun: Boolean(this.options.dryRun), steps: this.steps, notes, ...extra }, null, 2)}\n`);
+    if (this.options.json)
+      process.stdout.write(
+        `${JSON.stringify({ ok, dryRun: Boolean(this.options.dryRun), steps: this.steps, notes, ...extra }, null, 2)}\n`,
+      );
   }
 
   checks(results: CheckResult[]): void {
     for (const r of results) {
-      this.line(`  ${r.ok ? styleText('green', '✓') : styleText('red', '✗')} ${r.bin} ${r.found ?? ''} ${styleText('dim', `(${r.range})`)}${r.problem ? `: ${r.problem}` : ''}`);
+      this.line(
+        `  ${r.ok ? styleText('green', '✓') : styleText('red', '✗')} ${r.bin} ${r.found ?? ''} ${styleText('dim', `(${r.range})`)}${r.problem ? `: ${r.problem}` : ''}`,
+      );
       if (r.hint) this.line(`      ${r.hint.text}\n      ${r.hint.url}`);
     }
   }
@@ -74,13 +87,20 @@ export class Ui implements Reporter {
   }
 
   /** Every question names the flag that answers it, so nothing can hang in CI. */
-  async choose<T extends string>(q: { message: string; flag: string; options: { value: T; label: string }[]; fallback?: T }): Promise<T> {
+  async choose<T extends string>(q: {
+    message: string;
+    flag: string;
+    options: { value: T; label: string }[];
+    fallback?: T;
+  }): Promise<T> {
     if (!this.interactive) {
       if (q.fallback !== undefined) return q.fallback;
       throw new UsageError(`${q.message}: pass ${q.flag}.`, `Options: ${q.options.map((o) => o.value).join(', ')}`);
     }
     const options = q.options as Parameters<typeof select<T>>[0]['options'];
-    return this.guard(await select<T>({ message: q.message, options, ...(q.fallback ? { initialValue: q.fallback } : {}) }));
+    return this.guard(
+      await select<T>({ message: q.message, options, ...(q.fallback ? { initialValue: q.fallback } : {}) }),
+    );
   }
 
   async ask(q: { message: string; flag: string; validate: (v: string) => string | undefined }): Promise<string> {

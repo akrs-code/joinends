@@ -8,7 +8,9 @@ export type GeneratorKind = z.infer<typeof GeneratorKind>;
 
 export const GenerateRequestSchema = z.strictObject({
   kind: GeneratorKind,
-  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]*$/, 'use letters, digits, dashes or underscores, starting with a letter'),
+  name: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, 'use letters, digits, dashes or underscores, starting with a letter'),
   feature: z
     .string()
     .regex(/^[A-Za-z][A-Za-z0-9_-]*$/)

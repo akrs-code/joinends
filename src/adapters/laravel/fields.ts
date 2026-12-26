@@ -1,8 +1,22 @@
 import { type Field, INTEGER_MAX, maxLength, sample } from '../../core/contracts/field.js';
 import { camel, snake } from '../_shared/names.js';
 
-const COLUMN = { string: 'string', text: 'text', integer: 'integer', number: 'double', boolean: 'boolean', date: 'date', datetime: 'dateTime' } as const;
-const CAST: Partial<Record<Field['type'], string>> = { integer: 'integer', number: 'float', boolean: 'boolean', date: 'date:Y-m-d', datetime: 'datetime' };
+const COLUMN = {
+  string: 'string',
+  text: 'text',
+  integer: 'integer',
+  number: 'double',
+  boolean: 'boolean',
+  date: 'date',
+  datetime: 'dateTime',
+} as const;
+const CAST: Partial<Record<Field['type'], string>> = {
+  integer: 'integer',
+  number: 'float',
+  boolean: 'boolean',
+  date: 'date:Y-m-d',
+  datetime: 'datetime',
+};
 
 function rules(field: Field): string[] {
   return {
@@ -21,7 +35,8 @@ const phpBody = (fields: readonly Field[], turn: number): string =>
 
 /** What the templates need to know about the fields. */
 export function fieldData(fields: readonly Field[]) {
-  const rule = (f: Field, first: string[]): string => `'${snake(f.name)}' => [${[...first, f.required ? "'required'" : "'nullable'", ...rules(f)].join(', ')}],`;
+  const rule = (f: Field, first: string[]): string =>
+    `'${snake(f.name)}' => [${[...first, f.required ? "'required'" : "'nullable'", ...rules(f)].join(', ')}],`;
   return {
     columns: fields.map((f) => `$table->${COLUMN[f.type]}('${snake(f.name)}')${f.required ? '' : '->nullable()'};`),
     keys: fields.map((f) => `'${snake(f.name)}'`).join(', '),

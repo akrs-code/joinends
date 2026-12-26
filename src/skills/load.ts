@@ -1,10 +1,10 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { SkillName, type SkillSource } from '../core/contracts/skills.js';
 import { UsageError, UserError } from '../core/errors.js';
 import { hash, listFiles, pathType, toPosix } from '../core/executor/files.js';
-import { findSkillFolder, parseGithub, withCheckout } from './github.js';
 import { packageRoot, version } from '../core/package-root.js';
+import { findSkillFolder, parseGithub, withCheckout } from './github.js';
 
 export interface LoadedSkill {
   name: string;
@@ -29,7 +29,8 @@ export function integrityOf(files: { path: string; data: Buffer }[]): string {
 export async function readSkillFolder(dir: string): Promise<{ path: string; data: Buffer }[]> {
   const files: { path: string; data: Buffer }[] = [];
   for (const file of await listFiles(dir)) {
-    if ((await pathType(file)) === 'file') files.push({ path: toPosix(relative(dir, file)), data: await readFile(file) });
+    if ((await pathType(file)) === 'file')
+      files.push({ path: toPosix(relative(dir, file)), data: await readFile(file) });
   }
   return files;
 }
@@ -44,21 +45,35 @@ export async function parseSource(input: string, root: string, cwd: string): Pro
   }
   const github = parseGithub(input);
   if (github) return github;
-  throw new UsageError(`"${input}" is not a bundled skill, a folder or a GitHub address.`, `Bundled skills: ${(await bundledSkills()).join(', ')}`);
+  throw new UsageError(
+    `"${input}" is not a bundled skill, a folder or a GitHub address.`,
+    `Bundled skills: ${(await bundledSkills()).join(', ')}`,
+  );
 }
 
 type Choose = (folders: string[]) => Promise<string>;
 const refuseToChoose: Choose = async (folders) => {
   const shown = folders.slice(0, 30);
-  throw new UsageError(`That repository has ${folders.length} skills. Name one of them.`, `Folders:\n${shown.map((f) => `  ${f}`).join('\n')}${folders.length > shown.length ? '\n  ...' : ''}`);
+  throw new UsageError(
+    `That repository has ${folders.length} skills. Name one of them.`,
+    `Folders:\n${shown.map((f) => `  ${f}`).join('\n')}${folders.length > shown.length ? '\n  ...' : ''}`,
+  );
 };
 
-export async function loadSkill(source: SkillSource, root: string, choose: Choose = refuseToChoose): Promise<LoadedSkill> {
+export async function loadSkill(
+  source: SkillSource,
+  root: string,
+  choose: Choose = refuseToChoose,
+): Promise<LoadedSkill> {
   if (source.kind === 'native') throw new UserError(`${source.tool} installs its own skills.`);
   if (source.kind === 'github') {
     return withCheckout(source, async (checkout, commit) => {
       const subdir = await findSkillFolder(checkout, source, choose);
-      const skill = await readSkill(join(checkout, ...subdir.split('/')), { ...source, ...(subdir ? { subdir } : {}) }, `${source.repo}/${subdir}`);
+      const skill = await readSkill(
+        join(checkout, ...subdir.split('/')),
+        { ...source, ...(subdir ? { subdir } : {}) },
+        `${source.repo}/${subdir}`,
+      );
       return { ...skill, resolved: commit };
     });
   }
@@ -78,7 +93,11 @@ async function readSkill(dir: string, source: SkillSource, shown: string): Promi
   const main = files.find((f) => f.path === 'SKILL.md');
   if (!main) throw new UserError(`${shown} has no SKILL.md file.`);
   const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(main.data.toString('utf8'))?.[1] ?? '';
-  const field = (key: string): string | undefined => new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(front)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2');
+  const field = (key: string): string | undefined =>
+    new RegExp(`^${key}:\\s*(.+)$`, 'm')
+      .exec(front)?.[1]
+      ?.trim()
+      .replace(/^(["'])(.*)\1$/, '$2');
   const name = SkillName.safeParse(field('name') ?? basename(shown));
   if (!name.success) throw new UserError(`The skill in ${shown} has an invalid name: ${name.error.issues[0]?.message}`);
   const integrity = integrityOf(files);

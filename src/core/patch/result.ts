@@ -11,4 +11,5 @@ export function applyAll(source: string, steps: ((current: string) => PatchResul
   return content === source ? { status: 'already-applied' } : { status: 'changed', content };
 }
 
-export const edited = (before: string, after: string): PatchResult => (after === before ? { status: 'already-applied' } : { status: 'changed', content: after });
+export const edited = (before: string, after: string): PatchResult =>
+  after === before ? { status: 'already-applied' } : { status: 'changed', content: after };

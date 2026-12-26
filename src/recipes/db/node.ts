@@ -18,7 +18,13 @@ export const MYSQL_ENV = {
 const FRAMEWORKS = ['nextjs', 'nuxt', 'sveltekit', 'express'];
 
 const DRIVERS = {
-  postgresql: { file: 'postgres', url: 'postgresql://USER:PASSWORD@localhost:5432/DATABASE', runtime: ['pg@^8'], dev: ['@types/pg@^8'], docs: 'postgresql-new' },
+  postgresql: {
+    file: 'postgres',
+    url: 'postgresql://USER:PASSWORD@localhost:5432/DATABASE',
+    runtime: ['pg@^8'],
+    dev: ['@types/pg@^8'],
+    docs: 'postgresql-new',
+  },
   mysql: { file: 'mysql', url: MYSQL_ENV.placeholder, runtime: ['mysql2@^3'], dev: [], docs: 'mysql-new' },
   sqlite: { file: 'sqlite', url: 'file:local.db', runtime: ['@libsql/client@^0.18'], dev: [], docs: 'sqlite-new' },
 } as const;
@@ -38,8 +44,16 @@ export const testAddress = (dialect: keyof typeof DRIVERS): NonNullable<Recipe['
           label: 'keep tests away from your database',
           apply(current) {
             if (current.includes('DATABASE_URL')) return { status: 'already-applied' };
-            if (!current.includes(start)) return { status: 'cannot-apply', reason: 'vitest.config.ts looks different than expected', manualStep: `Add this to "test":\nenv: { DATABASE_URL: '${address}' }` };
-            return { status: 'changed', content: current.replace(start, () => `${start}, env: { DATABASE_URL: '${address}' }`) };
+            if (!current.includes(start))
+              return {
+                status: 'cannot-apply',
+                reason: 'vitest.config.ts looks different than expected',
+                manualStep: `Add this to "test":\nenv: { DATABASE_URL: '${address}' }`,
+              };
+            return {
+              status: 'changed',
+              content: current.replace(start, () => `${start}, env: { DATABASE_URL: '${address}' }`),
+            };
           },
         },
       ];
@@ -61,7 +75,9 @@ export function drizzle(dialect: keyof typeof DRIVERS): Implementation[] {
     ],
     env: [dialect === 'mysql' ? MYSQL_ENV : { key: 'DATABASE_URL', placeholder: url, secret: dialect !== 'sqlite' }],
     options: { orm: 'drizzle', dialect, ...(dialect === 'sqlite' ? { dbFile: 'local.db' } : {}) },
-    nextSteps: ['Copy DATABASE_URL into .env, edit <%= src %>db/schema.ts, then run "drizzle-kit push" with your package manager.'],
+    nextSteps: [
+      'Copy DATABASE_URL into .env, edit <%= src %>db/schema.ts, then run "drizzle-kit push" with your package manager.',
+    ],
     docsUrl: `https://orm.drizzle.team/docs/get-started/${docs}`,
     verifiedOn: '2026-12-26',
   }));
@@ -79,8 +95,13 @@ export function mongoose(url: string): Implementation[] {
     ],
     env: [{ key: 'MONGODB_URI', placeholder: url, secret: true }],
     options: { orm: 'mongoose', dialect: 'mongodb' },
-    nextSteps: ['Copy MONGODB_URI into .env. In server code, call "await connectDatabase()" from <%= src %>db before you use a model.'],
-    docsUrl: framework === 'nextjs' ? 'https://mongoosejs.com/docs/nextjs.html' : 'https://mongoosejs.com/docs/connections.html',
+    nextSteps: [
+      'Copy MONGODB_URI into .env. In server code, call "await connectDatabase()" from <%= src %>db before you use a model.',
+    ],
+    docsUrl:
+      framework === 'nextjs'
+        ? 'https://mongoosejs.com/docs/nextjs.html'
+        : 'https://mongoosejs.com/docs/connections.html',
     verifiedOn: '2026-12-26',
   }));
 }

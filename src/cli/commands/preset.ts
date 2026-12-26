@@ -11,7 +11,8 @@ export async function presetSave(ui: Ui, name: string, opts: { force?: boolean }
   const { root, manifest } = await loadManifest(cwdOf(ui));
   const preset = await presetFrom(root, manifest, registry);
   if ((await presetNames()).includes(name) && !opts.force && !ui.options.dryRun) {
-    if (!ui.interactive) throw new UsageError(`There is already a preset called "${name}".`, 'Pass --force to replace it.');
+    if (!ui.interactive)
+      throw new UsageError(`There is already a preset called "${name}".`, 'Pass --force to replace it.');
     if (!(await ui.confirm(`Replace the preset "${name}"?`, false))) return ui.line('Nothing was changed.');
   }
   ui.line(`${name}: ${describePreset(preset, registry)}`);
@@ -27,7 +28,10 @@ export async function presetList(ui: Ui): Promise<void> {
   if (names.length === 0) ui.line('No presets saved yet. In a project, run "joinends preset save <name>".');
   for (const name of names) {
     // One damaged file must not hide the others.
-    const text = await loadPreset(name, cwdOf(ui)).then((p) => describePreset(p, registry), () => 'cannot be read');
+    const text = await loadPreset(name, cwdOf(ui)).then(
+      (p) => describePreset(p, registry),
+      () => 'cannot be read',
+    );
     ui.line(`  ${name}: ${text}`);
   }
   ui.result(true, [], { presets: names });
@@ -38,7 +42,8 @@ export async function presetShow(ui: Ui, name: string): Promise<void> {
 }
 
 export async function presetRemove(ui: Ui, name: string): Promise<void> {
-  if (!(await presetNames()).includes(name)) throw new UsageError(`There is no preset called "${name}".`, 'See them with "joinends preset list".');
+  if (!(await presetNames()).includes(name))
+    throw new UsageError(`There is no preset called "${name}".`, 'See them with "joinends preset list".');
   if (ui.options.dryRun) return ui.line(`Dry run: would remove the preset "${name}".`);
   await removePreset(name);
   ui.line(`Removed the preset "${name}". Projects made with it are not affected.`);

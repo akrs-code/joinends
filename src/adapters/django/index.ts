@@ -6,7 +6,15 @@ import { addOrigins, originsInEnv } from '../../core/patch/origins.js';
 import { addImport, addToList, findBracketed } from '../../core/patch/python.js';
 import { applyAll, edited } from '../../core/patch/result.js';
 import { djangoCi } from '../_shared/ci.js';
-import { addUvPackages, PYTHON_IGNORES, pythonDependencies, pythonPackages, pythonRequirements, uvWarnings, uvName } from '../_shared/python.js';
+import {
+  addUvPackages,
+  PYTHON_IGNORES,
+  pythonDependencies,
+  pythonPackages,
+  pythonRequirements,
+  uvName,
+  uvWarnings,
+} from '../_shared/python.js';
 import { djangoGenerators } from './generators.js';
 
 const DJANGO = 'django>=6.1,<7';
@@ -16,15 +24,28 @@ export async function configDir(ctx: Pick<AppContext, 'read'>, appDir: string): 
   const manage = (await ctx.read(join(appDir, 'manage.py'))) ?? '';
   return (/DJANGO_SETTINGS_MODULE["'],\s*["']([\w.]+)\.settings/.exec(manage)?.[1] ?? 'config').replaceAll('.', '/');
 }
-export const configFile = async (ctx: AppContext, file: string): Promise<string> => join(ctx.appDir, ...(await configDir(ctx, ctx.appDir)).split('/'), file);
+export const configFile = async (ctx: AppContext, file: string): Promise<string> =>
+  join(ctx.appDir, ...(await configDir(ctx, ctx.appDir)).split('/'), file);
 
 /** Reads settings from .env, which Django does not do by itself. */
 export function readEnvFile(source: string): PatchResult {
   if (/\bread_env\(|load_dotenv\(/.test(source)) return { status: 'already-applied' };
   const base = /^BASE_DIR = .*$/m.exec(source);
-  if (!base) return { status: 'cannot-apply', reason: 'BASE_DIR was not found', manualStep: 'Load the .env file: import environ, then call environ.Env.read_env() with its path.' };
-  const loaded = source.replace(base[0], () => `${base[0]}\n\n# Values in .env become environment variables. Real environment variables win.\nenv = environ.Env()\nenviron.Env.read_env(BASE_DIR / ".env")`);
-  const withKey = loaded.replace(/^SECRET_KEY = (["'].*["'])$/m, (_all, key: string) => `SECRET_KEY = env("DJANGO_SECRET_KEY", default=${key})`);
+  if (!base)
+    return {
+      status: 'cannot-apply',
+      reason: 'BASE_DIR was not found',
+      manualStep: 'Load the .env file: import environ, then call environ.Env.read_env() with its path.',
+    };
+  const loaded = source.replace(
+    base[0],
+    () =>
+      `${base[0]}\n\n# Values in .env become environment variables. Real environment variables win.\nenv = environ.Env()\nenviron.Env.read_env(BASE_DIR / ".env")`,
+  );
+  const withKey = loaded.replace(
+    /^SECRET_KEY = (["'].*["'])$/m,
+    (_all, key: string) => `SECRET_KEY = env("DJANGO_SECRET_KEY", default=${key})`,
+  );
   return { status: 'changed', content: addImport(withKey, 'environ') };
 }
 
@@ -34,8 +55,17 @@ export function setDatabase(source: string, value: string): PatchResult {
   const current = at ? source.slice(at.start, at.end + 1) : '';
   const wanted = `{\n    "default": ${value},\n}`;
   if (current === wanted) return { status: 'already-applied' };
-  if (!at || !/django\.db\.backends\.sqlite3["'],\s*["']NAME["']: BASE_DIR \/ ["']db\.sqlite3["'],?\s*\}\s*,?\s*\}$/.test(current)) {
-    return { status: 'cannot-apply', reason: 'DATABASES was already changed', manualStep: `Set DATABASES to:\n${wanted}` };
+  if (
+    !at ||
+    !/django\.db\.backends\.sqlite3["'],\s*["']NAME["']: BASE_DIR \/ ["']db\.sqlite3["'],?\s*\}\s*,?\s*\}$/.test(
+      current,
+    )
+  ) {
+    return {
+      status: 'cannot-apply',
+      reason: 'DATABASES was already changed',
+      manualStep: `Set DATABASES to:\n${wanted}`,
+    };
   }
   return { status: 'changed', content: source.slice(0, at.start) + wanted + source.slice(at.end + 1) };
 }
@@ -44,18 +74,34 @@ export function allowOrigins(source: string, origins: string[]): PatchResult {
   const extended = addOrigins(source, origins);
   if (extended !== null) return edited(source, extended);
   if (/^CORS_\w+\s*=/m.test(source)) {
-    return { status: 'cannot-apply', reason: 'CORS is already set up there', manualStep: `Make sure CORS_ALLOWED_ORIGINS includes ${origins.join(' and ')}.` };
+    return {
+      status: 'cannot-apply',
+      reason: 'CORS is already set up there',
+      manualStep: `Make sure CORS_ALLOWED_ORIGINS includes ${origins.join(' and ')}.`,
+    };
   }
   return applyAll(source, [
     (s) => addToList(s, 'INSTALLED_APPS', '"corsheaders"'),
-    (s) => addToList(s, 'MIDDLEWARE', '"corsheaders.middleware.CorsMiddleware"', { before: '"django.middleware.common.CommonMiddleware"' }),
-    (s) => edited(s, addImport(`${s.trimEnd()}\n\n\n# Frontends that may call this app\nCORS_ALLOWED_ORIGINS = os.environ.get("CORS_ORIGINS", "${origins.join(',')}").split(",")\n`, 'os')),
+    (s) =>
+      addToList(s, 'MIDDLEWARE', '"corsheaders.middleware.CorsMiddleware"', {
+        before: '"django.middleware.common.CommonMiddleware"',
+      }),
+    (s) =>
+      edited(
+        s,
+        addImport(
+          `${s.trimEnd()}\n\n\n# Frontends that may call this app\nCORS_ALLOWED_ORIGINS = os.environ.get("CORS_ORIGINS", "${origins.join(',')}").split(",")\n`,
+          'os',
+        ),
+      ),
   ]);
 }
 
 export function addRoute(source: string, route: string, imports: { module: string; name: string }[]): PatchResult {
   const added = addToList(source, 'urlpatterns', route);
-  return added.status === 'changed' ? { ...added, content: imports.reduce((s, i) => addImport(s, i.module, i.name), added.content) } : added;
+  return added.status === 'changed'
+    ? { ...added, content: imports.reduce((s, i) => addImport(s, i.module, i.name), added.content) }
+    : added;
 }
 
 export const django: FrameworkAdapter = {
@@ -76,7 +122,17 @@ export const django: FrameworkAdapter = {
       {
         kind: 'run',
         bin: 'uv',
-        args: ['init', basename(appDir), ...uvName(basename(appDir)), '--bare', '--no-workspace', '--vcs', 'none', '--python', '>=3.12'],
+        args: [
+          'init',
+          basename(appDir),
+          ...uvName(basename(appDir)),
+          '--bare',
+          '--no-workspace',
+          '--vcs',
+          'none',
+          '--python',
+          '>=3.12',
+        ],
         cwd: dirname(appDir),
         touches: [appDir],
         expect: 'pyproject.toml',
@@ -85,7 +141,13 @@ export const django: FrameworkAdapter = {
       {
         kind: 'run',
         bin: 'uv',
-        args: ['add', ...(install ? [] : ['--no-sync']), DJANGO, 'djangorestframework>=3.18,<4', 'django-environ>=0.14,<1'],
+        args: [
+          'add',
+          ...(install ? [] : ['--no-sync']),
+          DJANGO,
+          'djangorestframework>=3.18,<4',
+          'django-environ>=0.14,<1',
+        ],
         cwd: appDir,
         touches: ['pyproject.toml', 'uv.lock'].map((f) => join(appDir, f)),
       },
@@ -103,7 +165,12 @@ export const django: FrameworkAdapter = {
 
   async normalize(ctx) {
     return [
-      ensureLines(join(ctx.appDir, '.gitignore'), 'ignore local files and secrets', [...PYTHON_IGNORES, 'db.sqlite3*', '/staticfiles/', '/media/']),
+      ensureLines(join(ctx.appDir, '.gitignore'), 'ignore local files and secrets', [
+        ...PYTHON_IGNORES,
+        'db.sqlite3*',
+        '/staticfiles/',
+        '/media/',
+      ]),
       {
         kind: 'patch',
         path: await configFile(ctx, 'settings.py'),
@@ -115,13 +182,19 @@ export const django: FrameworkAdapter = {
         path: join(ctx.appDir, '.env.example'),
         heading: 'Django',
         replaceExisting: false,
-        entries: [{ key: 'DJANGO_SECRET_KEY', placeholder: 'change-me', comment: 'Use a long random value in production' }],
+        entries: [
+          { key: 'DJANGO_SECRET_KEY', placeholder: 'change-me', comment: 'Use a long random value in production' },
+        ],
       },
     ];
   },
 
   addPackages: addUvPackages,
-  dev: ({ app }) => ({ bin: 'uv', args: ['run', 'python', 'manage.py', 'runserver', String(app.port ?? 8000)], env: { PYTHONUNBUFFERED: '1' } }),
+  dev: ({ app }) => ({
+    bin: 'uv',
+    args: ['run', 'python', 'manage.py', 'runserver', String(app.port ?? 8000)],
+    env: { PYTHONUNBUFFERED: '1' },
+  }),
   dependencies: pythonDependencies,
 
   ci: djangoCi,
@@ -138,8 +211,14 @@ export const django: FrameworkAdapter = {
       portFixed: false,
       warnings: [
         ...(await uvWarnings(ctx, dir)),
-        ...(version && version !== '6' ? [`uses Django ${version}. joinends is tested with Django 6, so check what "joinends add" installs.`] : []),
-        ...(packages.has('djangorestframework') ? [] : ['does not use Django REST framework, which "joinends generate" builds on. Run "uv add djangorestframework" there and add "rest_framework" to INSTALLED_APPS.']),
+        ...(version && version !== '6'
+          ? [`uses Django ${version}. joinends is tested with Django 6, so check what "joinends add" installs.`]
+          : []),
+        ...(packages.has('djangorestframework')
+          ? []
+          : [
+              'does not use Django REST framework, which "joinends generate" builds on. Run "uv add djangorestframework" there and add "rest_framework" to INSTALLED_APPS.',
+            ]),
       ],
     };
   },
@@ -149,19 +228,28 @@ export const django: FrameworkAdapter = {
     async accept(ctx, origins): Promise<Operation[]> {
       return [
         ...(await addUvPackages(ctx, { runtime: ['django-cors-headers>=4.9,<5'], dev: [] })),
-        { kind: 'patch', path: await configFile(ctx, 'settings.py'), label: `let ${origins.join(' and ')} call it`, apply: (current) => allowOrigins(current, origins) },
+        {
+          kind: 'patch',
+          path: await configFile(ctx, 'settings.py'),
+          label: `let ${origins.join(' and ')} call it`,
+          apply: (current) => allowOrigins(current, origins),
+        },
         {
           kind: 'patch',
           path: await configFile(ctx, 'urls.py'),
           label: 'add /connection-check',
-          apply: (current) => addRoute(current, 'path("connection-check", lambda request: JsonResponse({"status": "ok"}))', [{ module: 'django.http', name: 'JsonResponse' }]),
+          apply: (current) =>
+            addRoute(current, 'path("connection-check", lambda request: JsonResponse({"status": "ok"}))', [
+              { module: 'django.http', name: 'JsonResponse' },
+            ]),
         },
         originsInEnv(join(ctx.appDir, '.env.example'), origins),
       ];
     },
   },
   // Recipes write "config/..."; an adopted project may use another name.
-  mapPath: async (ctx, path) => (path.startsWith('config/') ? posix.join(await configDir(ctx, ctx.appDir), path.slice(7)) : path),
+  mapPath: async (ctx, path) =>
+    path.startsWith('config/') ? posix.join(await configDir(ctx, ctx.appDir), path.slice(7)) : path,
   templateData: async (ctx) => ({ config: (await configDir(ctx, ctx.appDir)).replaceAll('/', '.') }),
   generators: djangoGenerators,
 };

@@ -16,7 +16,8 @@ function featurePath(ctx: AppContext, feature: string): string {
   return posix.join(base, kebab(feature));
 }
 
-const ormOf = (ctx: AppContext): string | undefined => Object.entries(ctx.app.recipes).find(([id]) => id.startsWith('db:'))?.[1].options['orm'];
+const ormOf = (ctx: AppContext): string | undefined =>
+  Object.entries(ctx.app.recipes).find(([id]) => id.startsWith('db:'))?.[1].options['orm'];
 const usesOrm = (ctx: AppContext): boolean => ['typeorm', 'mongoose'].includes(ormOf(ctx) ?? '');
 
 interface Target {
@@ -46,7 +47,8 @@ const nestCli: GeneratorStrategy = {
   async plan(req, ctx): Promise<Operation[]> {
     const t = target(req, ctx);
     const main = join(ctx.appDir, 'src', t.file);
-    if (await ctx.exists(main)) return [{ kind: 'note', level: 'info', text: `src/${t.file} already exists, so nothing was generated.` }];
+    if (await ctx.exists(main))
+      return [{ kind: 'note', level: 'info', text: `src/${t.file} already exists, so nothing was generated.` }];
 
     const args = ['generate', t.schematic, t.path];
     if (t.flat) args.push('--flat');
@@ -73,7 +75,15 @@ async function templateData(req: GenerateRequest, ctx: AppContext) {
   const single = singular(req.name);
   const dialect = Object.entries(ctx.app.recipes).find(([id]) => id.startsWith('db:'))?.[1].options['dialect'] ?? '';
   if (orm === 'mongoose') refuseFields(req.fields, MONGOOSE_NAMES, 'Mongoose uses it itself');
-  return { orm: orm ?? 'none', dialect, cls: pascal(single), single, table: snake(plural(single)), ext: await importExtension(ctx), ...fieldData(req.fields, dialect) };
+  return {
+    orm: orm ?? 'none',
+    dialect,
+    cls: pascal(single),
+    single,
+    table: snake(plural(single)),
+    ext: await importExtension(ctx),
+    ...fieldData(req.fields, dialect),
+  };
 }
 
 /** Replaces the placeholders that the Nest CLI wrote a moment ago with code for these fields. */
@@ -82,7 +92,12 @@ async function fillResource(req: GenerateRequest, ctx: AppContext, folder: strin
   const data = { ...(await templateData(req, ctx)), own, many: pascal(req.name) };
   const { single, cls, orm, ext } = data;
   const at = (file: string): string => join(ctx.appDir, 'src', ...folder.split('/'), file);
-  const fill = async (file: string, template: string): Promise<Operation> => ({ kind: 'write', path: at(file), content: await renderTemplate(`nest/${template}.ts.ejs`, data), ifExists: 'replace' });
+  const fill = async (file: string, template: string): Promise<Operation> => ({
+    kind: 'write',
+    path: at(file),
+    content: await renderTemplate(`nest/${template}.ts.ejs`, data),
+    ifExists: 'replace',
+  });
   const operations: Operation[] = [
     ...(await addJsPackages(ctx, { runtime: ['class-validator@^0.15', 'class-transformer@^0.5'], dev: [] })),
     await fill(`dto/create-${single}.dto.ts`, 'create-dto'),
@@ -92,13 +107,26 @@ async function fillResource(req: GenerateRequest, ctx: AppContext, folder: strin
   if (!usesOrm(ctx)) {
     operations.push(
       { kind: 'patch', path: at(`${own}.controller.ts`), label: 'check every body', apply: checkBodies },
-      { kind: 'note', level: 'todo', text: `src/${folder}/${own}.service.ts still has the placeholder answers of the Nest CLI, because this app has no database. Add one first with "joinends add db:..." to get working ones.` },
+      {
+        kind: 'note',
+        level: 'todo',
+        text: `src/${folder}/${own}.service.ts still has the placeholder answers of the Nest CLI, because this app has no database. Add one first with "joinends add db:..." to get working ones.`,
+      },
     );
     return operations;
   }
   operations.push(await fill(`${own}.service.ts`, 'service'), await fill(`${own}.controller.ts`, 'controller'));
-  if (req.tests) operations.push(await fill(`${own}.service.spec.ts`, 'service.spec'), await fill(`${own}.controller.spec.ts`, 'controller.spec'));
-  operations.push({ kind: 'patch', path: at(`${own}.module.ts`), label: `register the ${cls} entity`, apply: (current) => nestModulePatcher.apply(current, forFeature(orm, cls, `./entities/${single}.entity${ext}`)) });
+  if (req.tests)
+    operations.push(
+      await fill(`${own}.service.spec.ts`, 'service.spec'),
+      await fill(`${own}.controller.spec.ts`, 'controller.spec'),
+    );
+  operations.push({
+    kind: 'patch',
+    path: at(`${own}.module.ts`),
+    label: `register the ${cls} entity`,
+    apply: (current) => nestModulePatcher.apply(current, forFeature(orm, cls, `./entities/${single}.entity${ext}`)),
+  });
   if (orm === 'typeorm') operations.push(...(await migrationSteps(ctx, `add-${own}`)));
   return operations;
 }
@@ -106,8 +134,19 @@ async function fillResource(req: GenerateRequest, ctx: AppContext, folder: strin
 const VALIDATE = '@UsePipes(new ValidationPipe({ whitelist: true, transform: true }))';
 function checkBodies(source: string): PatchResult {
   if (source.includes('ValidationPipe')) return { status: 'already-applied' };
-  if (!source.includes('\n@Controller(')) return { status: 'cannot-apply', reason: 'it looks different than expected', manualStep: `Add ${VALIDATE} above @Controller().` };
-  return { status: 'changed', content: withImports(source.replace('\n@Controller(', () => `\n${VALIDATE}\n@Controller(`), ['UsePipes', 'ValidationPipe'].map((name) => ({ name, from: '@nestjs/common' }))) };
+  if (!source.includes('\n@Controller('))
+    return {
+      status: 'cannot-apply',
+      reason: 'it looks different than expected',
+      manualStep: `Add ${VALIDATE} above @Controller().`,
+    };
+  return {
+    status: 'changed',
+    content: withImports(
+      source.replace('\n@Controller(', () => `\n${VALIDATE}\n@Controller(`),
+      ['UsePipes', 'ValidationPipe'].map((name) => ({ name, from: '@nestjs/common' })),
+    ),
+  };
 }
 
 /** TypeORM compares the entities with the database and writes the migration itself. */
@@ -119,7 +158,12 @@ async function migrationSteps(ctx: AppContext, name: string): Promise<Operation[
   const source = 'dist/database/data-source.js';
   const dialect = Object.entries(ctx.app.recipes).find(([id]) => id.startsWith('db:'))?.[1].options['dialect'];
   return [
-    { kind: 'write', path: join(ctx.appDir, 'src', 'database', 'data-source.ts'), content: await renderTemplate('nest/data-source.ts.ejs', { dialect }), ifExists: 'skip' },
+    {
+      kind: 'write',
+      path: join(ctx.appDir, 'src', 'database', 'data-source.ts'),
+      content: await renderTemplate('nest/data-source.ts.ejs', { dialect }),
+      ifExists: 'skip',
+    },
     {
       kind: 'note',
       level: 'todo',
@@ -151,7 +195,11 @@ function forFeature(orm: string | undefined, cls: string, from: string): NestMod
 
 /** Path of the entity file, relative to src/. */
 const entityPath = (req: GenerateRequest, ctx: AppContext): string =>
-  posix.join(featurePath(ctx, req.feature ?? plural(singular(req.name))), 'entities', `${singular(req.name)}.entity.ts`);
+  posix.join(
+    featurePath(ctx, req.feature ?? plural(singular(req.name))),
+    'entities',
+    `${singular(req.name)}.entity.ts`,
+  );
 
 function entitySource(req: GenerateRequest, ctx: AppContext): string {
   const name = singular(req.name);
@@ -209,9 +257,19 @@ const entityTemplate: GeneratorStrategy = {
   supports: async (req) => req.kind === 'model',
   async plan(req, ctx) {
     const path = join(ctx.appDir, 'src', entityPath(req, ctx));
-    const content = req.fields.length > 0 ? await renderTemplate('nest/entity.ts.ejs', await templateData(req, ctx)) : entitySource(req, ctx);
+    const content =
+      req.fields.length > 0
+        ? await renderTemplate('nest/entity.ts.ejs', await templateData(req, ctx))
+        : entitySource(req, ctx);
     if ((await entityState(req, ctx)) !== 'empty') return [{ kind: 'write', path, content, ifExists: 'skip' }];
-    return [{ kind: 'patch', path, label: `turn the empty class into a ${ormOf(ctx) ?? 'plain'} entity`, apply: () => ({ status: 'changed', content }) }];
+    return [
+      {
+        kind: 'patch',
+        path,
+        label: `turn the empty class into a ${ormOf(ctx) ?? 'plain'} entity`,
+        apply: () => ({ status: 'changed', content }),
+      },
+    ];
   },
 };
 
@@ -238,7 +296,13 @@ const entityRegistration: GeneratorStrategy = {
     }
     if ((await entityState(req, ctx)) === 'custom') {
       const needs = ormOf(ctx) === 'mongoose' ? `an exported ${cls}Schema` : 'the @Entity() decorator';
-      return [{ kind: 'note', level: 'todo', text: `src/${entityPath(req, ctx)} has your own code but not ${needs}. Add it, then run this command again to register ${cls}.` }];
+      return [
+        {
+          kind: 'note',
+          level: 'todo',
+          text: `src/${entityPath(req, ctx)} has your own code but not ${needs}. Add it, then run this command again to register ${cls}.`,
+        },
+      ];
     }
     const ext = await importExtension(ctx);
     return [
@@ -246,7 +310,8 @@ const entityRegistration: GeneratorStrategy = {
         kind: 'patch',
         path,
         label: `register the ${cls} entity`,
-        apply: (current) => nestModulePatcher.apply(current, forFeature(ormOf(ctx), cls, `./entities/${name}.entity${ext}`)),
+        apply: (current) =>
+          nestModulePatcher.apply(current, forFeature(ormOf(ctx), cls, `./entities/${name}.entity${ext}`)),
       },
     ];
   },

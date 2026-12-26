@@ -7,7 +7,12 @@ import { nestServer, nodeServers, pythonServers, type Service } from './_shared.
 const verifiedOn = '2026-12-26';
 const KEYS = 'From https://dashboard.stripe.com/test/apikeys';
 const publishable = { key: 'STRIPE_PUBLISHABLE_KEY', comment: `${KEYS}. It starts with pk_ and may be public.` };
-const service: Service = { id: 'stripe', name: 'Stripe', env: [{ key: 'STRIPE_SECRET_KEY', comment: `${KEYS}. It starts with sk_.`, secret: true }], verifiedOn };
+const service: Service = {
+  id: 'stripe',
+  name: 'Stripe',
+  env: [{ key: 'STRIPE_SECRET_KEY', comment: `${KEYS}. It starts with sk_.`, secret: true }],
+  verifiedOn,
+};
 const SERVER = 'https://docs.stripe.com/sdks/server-side';
 const BROWSER = 'https://docs.stripe.com/sdks/stripejs-react';
 const COPY = 'Copy STRIPE_SECRET_KEY into .env, then';
@@ -27,7 +32,9 @@ export const stripe: RecipeInput = {
       packages: { runtime: ['@stripe/stripe-js@^10', '@stripe/react-stripe-js@^8'] },
       files: [{ template: 'stripe/browser.ts.ejs', to: 'src/integrations/stripe/index.ts' }],
       env: [{ ...publishable, exposure: 'client' }],
-      nextSteps: ['Copy VITE_STRIPE_PUBLISHABLE_KEY into .env, then give getStripe() to <Elements> from @stripe/react-stripe-js. Payments are created in your backend.'],
+      nextSteps: [
+        'Copy VITE_STRIPE_PUBLISHABLE_KEY into .env, then give getStripe() to <Elements> from @stripe/react-stripe-js. Payments are created in your backend.',
+      ],
       docsUrl: BROWSER,
       verifiedOn,
     },
@@ -37,7 +44,9 @@ export const stripe: RecipeInput = {
       packages: { runtime: ['@stripe/stripe-js@^10'] },
       files: [{ template: 'stripe/browser.ts.ejs', to: 'src/integrations/stripe/index.ts' }],
       env: [{ ...publishable, exposure: 'client' }],
-      nextSteps: ['Copy VITE_STRIPE_PUBLISHABLE_KEY into .env, then call getStripe() where you show a payment form. Payments are created in your backend.'],
+      nextSteps: [
+        'Copy VITE_STRIPE_PUBLISHABLE_KEY into .env, then call getStripe() where you show a payment form. Payments are created in your backend.',
+      ],
       docsUrl: 'https://docs.stripe.com/js',
       verifiedOn,
     },
@@ -46,7 +55,9 @@ export const stripe: RecipeInput = {
       target: { ecosystem: 'js', frameworks: ['angular'] },
       packages: { runtime: ['@stripe/stripe-js@^10'] },
       files: [{ template: 'stripe/angular.ts.ejs', to: 'src/integrations/stripe/index.ts' }],
-      nextSteps: ['Set stripePublishableKey in the two files in src/environments, then call getStripe() where you show a payment form. Payments are created in your backend.'],
+      nextSteps: [
+        'Set stripePublishableKey in the two files in src/environments, then call getStripe() where you show a payment form. Payments are created in your backend.',
+      ],
       docsUrl: 'https://docs.stripe.com/js',
       verifiedOn,
     },
@@ -57,7 +68,9 @@ export const stripe: RecipeInput = {
       packages: { runtime: ['@stripe/stripe-react-native@0.81.0'] },
       files: [{ template: 'stripe/expo.tsx.ejs', to: 'src/integrations/stripe/index.tsx' }],
       env: [{ ...publishable, exposure: 'client' }],
-      nextSteps: ['Copy EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY into .env, then put <PaymentsProvider> around the screens that take payments. It works on Android and iOS, not on the web.'],
+      nextSteps: [
+        'Copy EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY into .env, then put <PaymentsProvider> around the screens that take payments. It works on Android and iOS, not on the web.',
+      ],
       docsUrl: 'https://docs.expo.dev/versions/latest/sdk/stripe/',
       verifiedOn,
     },
@@ -100,7 +113,9 @@ export const stripe: RecipeInput = {
       packages: { runtime: ['com.stripe:stripe-java:35.0.0'] },
       files: [{ template: 'stripe/StripeConfig.java.ejs', to: 'app/integrations/stripe/StripeConfig.java' }],
       env: service.env,
-      nextSteps: [`${COPY} ask for an ObjectProvider<StripeClient> in the constructor of any Spring class. With a plain StripeClient, the app only starts when the key is set.`],
+      nextSteps: [
+        `${COPY} ask for an ObjectProvider<StripeClient> in the constructor of any Spring class. With a plain StripeClient, the app only starts when the key is set.`,
+      ],
       docsUrl: SERVER,
       verifiedOn,
     },

@@ -1,8 +1,8 @@
 import { join } from 'node:path';
+import { appContext } from '../core/context.js';
 import type { PlanContext } from '../core/contracts/adapter.js';
 import type { App } from '../core/contracts/manifest.js';
 import type { Operation } from '../core/contracts/operations.js';
-import { appContext } from '../core/context.js';
 import { commandLine } from '../core/executor/executor.js';
 import { MANIFEST_FILE, parseManifest } from '../core/manifest/store.js';
 import { replaceManagedBlock } from '../core/patch/anchor.js';
@@ -28,13 +28,25 @@ export function workspaceFiles(ctx: PlanContext, managerVersion: string | null):
     ...(managerVersion ? { packageManager: `${manager}@${managerVersion}` } : {}),
     ...(manager === 'pnpm' ? {} : { workspaces: members }),
     ...(turbo
-      ? { scripts: { dev: 'turbo run dev', build: 'turbo run build', lint: 'turbo run lint', test: 'turbo run test' }, devDependencies: { turbo: '^2.11.0' } }
+      ? {
+          scripts: { dev: 'turbo run dev', build: 'turbo run build', lint: 'turbo run lint', test: 'turbo run test' },
+          devDependencies: { turbo: '^2.11.0' },
+        }
       : {}),
   };
   const at = (file: string): string => join(ctx.root, file);
   return [
     { kind: 'write', path: at('package.json'), content: json(pkg), ifExists: 'skip' },
-    ...(manager === 'pnpm' ? [{ kind: 'write' as const, path: at('pnpm-workspace.yaml'), content: `packages:\n${members.map((m) => `  - "${m}"\n`).join('')}`, ifExists: 'skip' as const }] : []),
+    ...(manager === 'pnpm'
+      ? [
+          {
+            kind: 'write' as const,
+            path: at('pnpm-workspace.yaml'),
+            content: `packages:\n${members.map((m) => `  - "${m}"\n`).join('')}`,
+            ifExists: 'skip' as const,
+          },
+        ]
+      : []),
     ...(turbo
       ? [
           {
@@ -43,7 +55,11 @@ export function workspaceFiles(ctx: PlanContext, managerVersion: string | null):
             content: json({
               $schema: 'https://turborepo.dev/schema.json',
               tasks: {
-                build: { dependsOn: ['^build'], inputs: ['$TURBO_DEFAULT$', '.env*'], outputs: ['.next/**', '!.next/cache/**', '!.next/dev/**', 'dist/**'] },
+                build: {
+                  dependsOn: ['^build'],
+                  inputs: ['$TURBO_DEFAULT$', '.env*'],
+                  outputs: ['.next/**', '!.next/cache/**', '!.next/dev/**', 'dist/**'],
+                },
                 lint: { dependsOn: ['^lint'] },
                 test: {},
                 dev: { cache: false, persistent: true },
@@ -75,11 +91,28 @@ export function devScriptOperation(ctx: PlanContext, registry: Registry, app: Ap
   ];
 }
 
-const LOCKFILES = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'node_modules'];
+const LOCKFILES = [
+  'package.json',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'package-lock.json',
+  'yarn.lock',
+  'bun.lock',
+  'node_modules',
+];
 export function workspaceInstall(ctx: PlanContext): Operation[] {
   const manager = jsApps(ctx)[0]?.packageManager;
   if (!hasWorkspace(ctx.manifest) || !manager) return [];
-  return [{ kind: 'run', bin: manager, args: ['install'], cwd: ctx.root, touches: LOCKFILES.map((f) => join(ctx.root, f)), installs: true }];
+  return [
+    {
+      kind: 'run',
+      bin: manager,
+      args: ['install'],
+      cwd: ctx.root,
+      touches: LOCKFILES.map((f) => join(ctx.root, f)),
+      installs: true,
+    },
+  ];
 }
 
 /** A justfile or Makefile for repos that mix languages, which Turborepo cannot run. */
@@ -101,7 +134,8 @@ export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Op
   const body = layout.orchestrator === 'just' ? justfile() : makefile();
 
   function justfile(): string {
-    const recipe = (name: string, path: string, command: string): string => `[working-directory: '${path}']\n${name}:\n    ${command}\n`;
+    const recipe = (name: string, path: string, command: string): string =>
+      `[working-directory: '${path}']\n${name}:\n    ${command}\n`;
     return [
       'set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]\n',
       `# Start every app\n[parallel]\ndev: ${ids.map((i) => `dev-${i}`).join(' ')}\n`,
@@ -113,7 +147,14 @@ export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Op
     ].join('\n');
   }
   function makefile(): string {
-    const names = ['dev', ...ids.map((i) => `dev-${i}`), 'install', ...(js ? ['install-js'] : []), ...installs.map((i) => `install-${i.id}`), ...(layout.compose ? ['db'] : [])];
+    const names = [
+      'dev',
+      ...ids.map((i) => `dev-${i}`),
+      'install',
+      ...(js ? ['install-js'] : []),
+      ...installs.map((i) => `install-${i.id}`),
+      ...(layout.compose ? ['db'] : []),
+    ];
     return [
       `.PHONY: ${names.join(' ')}\n`,
       `# Start every app\ndev:\n\t$(MAKE) -j${ids.length} ${ids.map((i) => `dev-${i}`).join(' ')}\n`,
@@ -125,7 +166,15 @@ export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Op
     ].join('\n');
   }
   const file = layout.orchestrator === 'just' ? 'justfile' : 'Makefile';
-  return [{ kind: 'patch', path: join(ctx.root, file), label: 'tasks to start and install every app', createWith: '', apply: (current) => replaceManagedBlock(current, body, { addIfMissing: true, comment: '#' }) }];
+  return [
+    {
+      kind: 'patch',
+      path: join(ctx.root, file),
+      label: 'tasks to start and install every app',
+      createWith: '',
+      apply: (current) => replaceManagedBlock(current, body, { addIfMissing: true, comment: '#' }),
+    },
+  ];
 }
 
 /** Database servers for every database the apps use. */
@@ -149,7 +198,9 @@ export function composeOperation(ctx: PlanContext): Operation[] {
             `    image: ${s.image}`,
             '    ports:',
             `      - "127.0.0.1:${s.port}:${s.port}"`,
-            ...(Object.keys(s.environment).length > 0 ? ['    environment:', ...Object.entries(s.environment).map(([k, v]) => `      ${k}: ${v}`)] : []),
+            ...(Object.keys(s.environment).length > 0
+              ? ['    environment:', ...Object.entries(s.environment).map(([k, v]) => `      ${k}: ${v}`)]
+              : []),
             '    volumes:',
             `      - ${s.name}-data:${s.data}`,
             '    healthcheck:',
@@ -159,10 +210,21 @@ export function composeOperation(ctx: PlanContext): Operation[] {
             '      retries: 30',
           ].join('\n'),
         );
-        const body = ['# For local development only. Production needs its own server and passwords.', 'services:', ...services, '', 'volumes:', ...used.map(([, s]) => `  ${s.name}-data:`)].join('\n');
+        const body = [
+          '# For local development only. Production needs its own server and passwords.',
+          'services:',
+          ...services,
+          '',
+          'volumes:',
+          ...used.map(([, s]) => `  ${s.name}-data:`),
+        ].join('\n');
         return replaceManagedBlock(current, body, { addIfMissing: true, comment: '#' });
       },
     },
-    { kind: 'note', level: 'todo', text: 'Start the database with "docker compose up -d --wait". The .env.example files already hold its login.' },
+    {
+      kind: 'note',
+      level: 'todo',
+      text: 'Start the database with "docker compose up -d --wait". The .env.example files already hold its login.',
+    },
   ];
 }

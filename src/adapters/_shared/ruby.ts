@@ -4,14 +4,32 @@ import type { Operation } from '../../core/contracts/operations.js';
 
 const rubyInstall: RuntimeRequirement['installHint'] = {
   win32: { text: 'Install "Ruby+Devkit" with RubyInstaller', url: 'https://rubyinstaller.org/downloads/' },
-  darwin: { text: 'brew install ruby, or use a version manager', url: 'https://www.ruby-lang.org/en/documentation/installation/' },
-  linux: { text: 'Install Ruby with a version manager such as mise or rbenv', url: 'https://www.ruby-lang.org/en/documentation/installation/' },
+  darwin: {
+    text: 'brew install ruby, or use a version manager',
+    url: 'https://www.ruby-lang.org/en/documentation/installation/',
+  },
+  linux: {
+    text: 'Install Ruby with a version manager such as mise or rbenv',
+    url: 'https://www.ruby-lang.org/en/documentation/installation/',
+  },
 };
 
 export function rubyRequirements(range: string): RuntimeRequirement[] {
   return [
-    { bin: 'ruby', versionArgs: ['--version'], parseVersion: (out) => /ruby (\d+\.\d+\.\d+)/.exec(out)?.[1] ?? null, range, installHint: rubyInstall },
-    { bin: 'bundle', versionArgs: ['--version'], parseVersion: (out) => /\d+\.\d+\.\d+/.exec(out)?.[0] ?? null, range: '>=2.4', installHint: rubyInstall },
+    {
+      bin: 'ruby',
+      versionArgs: ['--version'],
+      parseVersion: (out) => /ruby (\d+\.\d+\.\d+)/.exec(out)?.[1] ?? null,
+      range,
+      installHint: rubyInstall,
+    },
+    {
+      bin: 'bundle',
+      versionArgs: ['--version'],
+      parseVersion: (out) => /\d+\.\d+\.\d+/.exec(out)?.[0] ?? null,
+      range: '>=2.4',
+      installHint: rubyInstall,
+    },
   ];
 }
 
@@ -25,7 +43,12 @@ export async function addGems(ctx: AppContext, req: PackageRequest): Promise<Ope
       {
         kind: 'run',
         bin: 'bundle',
-        args: ['add', name, ...(version ? ['--version', version] : []), ...(dev ? ['--group', 'development, test'] : [])],
+        args: [
+          'add',
+          name,
+          ...(version ? ['--version', version] : []),
+          ...(dev ? ['--group', 'development, test'] : []),
+        ],
         cwd: ctx.appDir,
         touches: ['Gemfile', 'Gemfile.lock'].map((f) => join(ctx.appDir, f)),
         installs: true,

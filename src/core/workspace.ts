@@ -6,4 +6,5 @@ export function hasWorkspace({ layout, apps }: Pick<Manifest, 'layout' | 'apps'>
   return layout.orchestrator === 'turbo' || apps.filter((a) => a.ecosystem === 'js').length > 1;
 }
 
-export const inWorkspace = (manifest: Pick<Manifest, 'layout' | 'apps'>, app: App): boolean => app.ecosystem === 'js' && hasWorkspace(manifest);
+export const inWorkspace = (manifest: Pick<Manifest, 'layout' | 'apps'>, app: App): boolean =>
+  app.ecosystem === 'js' && hasWorkspace(manifest);

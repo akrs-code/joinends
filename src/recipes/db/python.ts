@@ -11,7 +11,8 @@ export const djangoUrl = async (ctx: AppContext, url: string): Promise<Operation
     kind: 'patch',
     path: await configFile(ctx, 'settings.py'),
     label: 'read the database from DATABASE_URL',
-    apply: (current) => applyAll(current, [readEnvFile, (s) => setDatabase(s, `env.db("DATABASE_URL", default="${url}")`)]),
+    apply: (current) =>
+      applyAll(current, [readEnvFile, (s) => setDatabase(s, `env.db("DATABASE_URL", default="${url}")`)]),
   },
 ];
 
@@ -22,7 +23,14 @@ export function mongoSettings(source: string, config: string, url: string): Patc
     readEnvFile,
     (s) => setDatabase(s, value),
     (s) => edited(s, addImport(s, 'os')),
-    (s) => edited(s, ['Admin', 'Auth', 'ContentTypes'].reduce((t, n) => t.replace(`"django.contrib.${n.toLowerCase()}",`, `"${config}.apps.Mongo${n}Config",`), s)),
+    (s) =>
+      edited(
+        s,
+        ['Admin', 'Auth', 'ContentTypes'].reduce(
+          (t, n) => t.replace(`"django.contrib.${n.toLowerCase()}",`, `"${config}.apps.Mongo${n}Config",`),
+          s,
+        ),
+      ),
     (s) => addToList(s, 'INSTALLED_APPS', '"django_mongodb_backend"'),
     (s) =>
       s.includes('MIGRATION_MODULES')
@@ -35,21 +43,35 @@ export function mongoSettings(source: string, config: string, url: string): Patc
 }
 export const djangoMongo = async (ctx: AppContext, url: string): Promise<Operation[]> => {
   const config = (await configDir(ctx, ctx.appDir)).replaceAll('/', '.');
-  return [{ kind: 'patch', path: await configFile(ctx, 'settings.py'), label: 'use MongoDB', apply: (current) => mongoSettings(current, config, url) }];
+  return [
+    {
+      kind: 'patch',
+      path: await configFile(ctx, 'settings.py'),
+      label: 'use MongoDB',
+      apply: (current) => mongoSettings(current, config, url),
+    },
+  ];
 };
 
 /** Alembic is SQLAlchemy's migration tool. `alembic init` writes its files; two lines connect them to the app. */
 export function connectAlembic(source: string, pkg: string): PatchResult {
   if (source.includes('target_metadata = Base.metadata')) return { status: 'already-applied' };
   if (!source.includes('\ntarget_metadata = None') || !source.includes('\nconfig = context.config\n')) {
-    return { status: 'cannot-apply', reason: 'env.py looks different than expected', manualStep: `Import DATABASE_URL and Base from ${pkg}db, set "sqlalchemy.url", and set target_metadata to Base.metadata.` };
+    return {
+      status: 'cannot-apply',
+      reason: 'env.py looks different than expected',
+      manualStep: `Import DATABASE_URL and Base from ${pkg}db, set "sqlalchemy.url", and set target_metadata to Base.metadata.`,
+    };
   }
   const top = pkg.replace('.', '');
   const load = top
     ? `# Import every file of the app, so that Alembic sees all tables.\nfor module in pkgutil.walk_packages(${top}.__path__, "${top}."):\n    importlib.import_module(module.name)\n\ntarget_metadata = Base.metadata`
     : 'import main  # noqa: E402, F401  loads the files that define tables\n\ntarget_metadata = Base.metadata';
   let next = source
-    .replace('\nconfig = context.config\n', () => '\nconfig = context.config\nconfig.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))\n')
+    .replace(
+      '\nconfig = context.config\n',
+      () => '\nconfig = context.config\nconfig.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))\n',
+    )
     .replace('\ntarget_metadata = None', () => `\n${load}`);
   next = addImport(addImport(next, `${pkg}db`, 'Base'), `${pkg}db`, 'DATABASE_URL');
   if (top) next = addImport(addImport(addImport(next, 'importlib'), 'pkgutil'), top);
@@ -70,6 +92,11 @@ export const alembic = async (ctx: AppContext): Promise<Operation[]> => {
       expect: 'alembic.ini and migrations/',
       creates: [at('alembic.ini'), at(posix.join('migrations', 'env.py'))],
     },
-    { kind: 'patch', path: at('migrations/env.py'), label: 'use the database and tables of the app', apply: (current) => connectAlembic(current, pkg) },
+    {
+      kind: 'patch',
+      path: at('migrations/env.py'),
+      label: 'use the database and tables of the app',
+      apply: (current) => connectAlembic(current, pkg),
+    },
   ];
 };

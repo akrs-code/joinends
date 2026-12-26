@@ -1,10 +1,18 @@
 import { basename, dirname, join } from 'node:path';
 import type { AppContext, FrameworkAdapter } from '../../core/contracts/adapter.js';
-import { jsCi } from '../_shared/ci.js';
-import { addJsPackages, detectJs, installOperations, joinWorkspace, jsDependencies, nodeRequirements, runScript } from '../_shared/js.js';
-import { connectClient } from '../_shared/client.js';
 import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
+import { jsCi } from '../_shared/ci.js';
+import { connectClient } from '../_shared/client.js';
+import {
+  addJsPackages,
+  detectJs,
+  installOperations,
+  joinWorkspace,
+  jsDependencies,
+  nodeRequirements,
+  runScript,
+} from '../_shared/js.js';
 
 /** "src/" for apps that use it, "" for apps with app/ or pages/ at the top. */
 async function srcPrefix(ctx: AppContext): Promise<string> {
@@ -33,8 +41,18 @@ export const nextjs: FrameworkAdapter = {
         kind: 'run',
         bin: 'npx',
         args: [
-          '-y', 'create-next-app@16', basename(appDir),
-          '--ts', '--app', '--src-dir', '--tailwind', '--eslint', `--use-${app.packageManager}`, '--skip-install', '--disable-git', '--yes',
+          '-y',
+          'create-next-app@16',
+          basename(appDir),
+          '--ts',
+          '--app',
+          '--src-dir',
+          '--tailwind',
+          '--eslint',
+          `--use-${app.packageManager}`,
+          '--skip-install',
+          '--disable-git',
+          '--yes',
         ],
         cwd: dirname(appDir),
         touches: [appDir],
@@ -62,7 +80,13 @@ export const nextjs: FrameworkAdapter = {
     const found = await detectJs(ctx, dir, { name: 'next', title: 'Next.js', major: '16' });
     if (!found) return null;
     const port = /(?:-p|--port)[ =](\d+)/.exec(found.pkg.scripts?.['dev'] ?? '')?.[1];
-    return { packageManager: found.packageManager, role: 'web', port: port ? Number(port) : 3000, portFixed: false, warnings: found.warnings };
+    return {
+      packageManager: found.packageManager,
+      role: 'web',
+      port: port ? Number(port) : 3000,
+      portFixed: false,
+      warnings: found.warnings,
+    };
   },
 
   asClient: {

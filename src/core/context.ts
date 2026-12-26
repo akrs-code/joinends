@@ -10,4 +10,8 @@ export const planContext = (root: string, manifest: Manifest): PlanContext => ({
   exists: async (path) => (await pathType(path)) !== 'missing',
 });
 
-export const appContext = (ctx: PlanContext, app: App): AppContext => ({ ...ctx, app, appDir: join(ctx.root, ...app.path.split('/')) });
+export const appContext = (ctx: PlanContext, app: App): AppContext => ({
+  ...ctx,
+  app,
+  appDir: join(ctx.root, ...app.path.split('/')),
+});

@@ -6,11 +6,11 @@ import { version } from '../core/package-root.js';
 import { adopt } from './commands/adopt.js';
 import { dev } from './commands/dev.js';
 import { doctor } from './commands/doctor.js';
-import { init, resume, type InitOptions } from './commands/init.js';
+import { type InitOptions, init, resume } from './commands/init.js';
 import { presetList, presetRemove, presetSave, presetShow } from './commands/preset.js';
 import { add, connect, generate, rollback, skillAdd, skillList, skillUpdate } from './commands/project.js';
 import { registry } from './registry.js';
-import { Ui, type GlobalOptions } from './ui.js';
+import { type GlobalOptions, Ui } from './ui.js';
 
 // A closed pipe, as in "joinends ... | head", must not stop work that is half done.
 process.stdout.on('error', () => undefined);
@@ -30,7 +30,11 @@ function command(parent: Command, name: string, description: string): Command {
     .option('-y, --yes', 'never ask; use defaults and fail when an answer is required')
     .option('--json', 'print the result as JSON')
     .option('--cwd <dir>', 'run as if started in this folder')
-    .addOption(new Option('--on-failure <action>', 'what to do with partial changes').choices(['ask', 'keep', 'rollback']).default('ask'))
+    .addOption(
+      new Option('--on-failure <action>', 'what to do with partial changes')
+        .choices(['ask', 'keep', 'rollback'])
+        .default('ask'),
+    )
     .option('--verbose', 'show the output of every tool');
 }
 
@@ -39,7 +43,10 @@ const collect = (value: string, all: string[] = []): string[] => [...all, value]
 const ui = (o: GlobalOptions): Ui => new Ui(o);
 
 command(program, 'init [name]', 'create a project')
-  .option('--preset <name>', 'use choices you saved with "joinends preset save", or a preset file; other flags win over it')
+  .option(
+    '--preset <name>',
+    'use choices you saved with "joinends preset save", or a preset file; other flags win over it',
+  )
   .option('--frontend <framework>', names('frontend'))
   .option('--backend <framework>', names('backend'))
   .option('--app <id:framework[:pm]>', 'add another app; can be repeated', collect)
@@ -63,22 +70,37 @@ command(program, 'doctor', 'check that the tools you need are installed')
   .addOption(new Option('--pm <manager>', 'package manager to check').choices(['pnpm', 'npm', 'yarn', 'bun']))
   .action((o) => doctor(ui(o), o));
 
-command(program, 'generate <kind> <name> [fields...]', 'generate a controller, service, model, module or resource, with fields such as total:number')
+command(
+  program,
+  'generate <kind> <name> [fields...]',
+  'generate a controller, service, model, module or resource, with fields such as total:number',
+)
   .alias('g')
-  .addHelpText('after', `\nFields: name:type, or name:type:optional. Types: ${FIELD_TYPES.join(', ')}.\nExample: joinends generate resource orders total:number status:string note:text:optional`)
+  .addHelpText(
+    'after',
+    `\nFields: name:type, or name:type:optional. Types: ${FIELD_TYPES.join(', ')}.\nExample: joinends generate resource orders total:number status:string note:text:optional`,
+  )
   .option('--app <id>', 'app to generate in')
   .option('--feature <name>', 'feature folder to put it in')
   .option('--no-tests', 'do not create test files')
   .action((kind: string, name: string, fields: string[], o) => generate(ui(o), kind, name, fields, o));
 
-command(program, 'add <recipe>', `add a database or SDK (${[...registry.recipes.keys()].join(', ')}), docker to run the database, or ci to run the tests on GitHub`)
+command(
+  program,
+  'add <recipe>',
+  `add a database or SDK (${[...registry.recipes.keys()].join(', ')}), docker to run the database, or ci to run the tests on GitHub`,
+)
   .option('--app <id>', 'app to add it to')
   .option('--replace-env', 'change keys that already exist in .env.example')
   .option('--no-install', 'do not install packages')
   .action((id: string, o) => add(ui(o), id, o));
 
 const skill = program.command('skill').description('install skills for AI coding agents');
-command(skill, 'add [source]', 'install a skill: bundled, from a folder, from GitHub (owner/repo/folder), or native:<tool>')
+command(
+  skill,
+  'add [source]',
+  'install a skill: bundled, from a folder, from GitHub (owner/repo/folder), or native:<tool>',
+)
   .option('--app <id>', 'install inside one app instead of the project root')
   .option('--target <targets>', 'agents, claude, cursor (default: agents,claude)')
   .action((source: string | undefined, o) => skillAdd(ui(o), source, o));
@@ -92,10 +114,14 @@ command(preset, 'save <name>', 'save the choices of this project')
   .option('--force', 'replace a preset with the same name')
   .action((name: string, o) => presetSave(ui(o), name, o));
 command(preset, 'list', 'list your presets').action((o) => presetList(ui(o)));
-command(preset, 'show <name>', 'print a preset, for example to share it as a file').action((name: string, o) => presetShow(ui(o), name));
+command(preset, 'show <name>', 'print a preset, for example to share it as a file').action((name: string, o) =>
+  presetShow(ui(o), name),
+);
 command(preset, 'remove <name>', 'delete a preset').action((name: string, o) => presetRemove(ui(o), name));
 
-command(program, 'dev [apps...]', 'start every app, or only the ones you name').action((ids: string[], o) => dev(ui(o), ids));
+command(program, 'dev [apps...]', 'start every app, or only the ones you name').action((ids: string[], o) =>
+  dev(ui(o), ids),
+);
 command(program, 'connect', 'connect a frontend to a backend: API address, CORS and a sample call')
   .option('--frontend <id>', 'app that makes the calls')
   .option('--backend <id>', 'app that answers them')
@@ -112,7 +138,9 @@ try {
     process.stderr.write(`\n${error.message}\n${error.hint ? `${error.hint}\n` : ''}`);
     process.exitCode = error.exitCode;
   } else {
-    process.stderr.write(`\njoinends hit an unexpected problem:\n${error instanceof Error ? error.stack : String(error)}\n`);
+    process.stderr.write(
+      `\njoinends hit an unexpected problem:\n${error instanceof Error ? error.stack : String(error)}\n`,
+    );
     process.exitCode = 1;
   }
 }

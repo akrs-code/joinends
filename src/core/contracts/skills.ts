@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { RepoPath } from './primitives.js';
 
-export const SkillName = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'skill names use lower-case letters, digits and dashes');
+export const SkillName = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'skill names use lower-case letters, digits and dashes');
 
 export const SkillSourceSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('registry'), name: z.string() }), // bundled with the CLI

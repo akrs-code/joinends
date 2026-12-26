@@ -1,6 +1,6 @@
 import type { FrameworkAdapter } from './contracts/adapter.js';
 import type { App } from './contracts/manifest.js';
-import { RecipeSchema, type Recipe, type RecipeImplementation, type RecipeInput } from './contracts/recipe.js';
+import { type Recipe, type RecipeImplementation, type RecipeInput, RecipeSchema } from './contracts/recipe.js';
 import { UsageError } from './errors.js';
 
 export class Registry {
@@ -20,13 +20,18 @@ export class Registry {
 
   adapter(id: string): FrameworkAdapter {
     const found = this.adapters.get(id);
-    if (!found) throw new UsageError(`Unknown framework "${id}".`, `Available: ${[...this.adapters.keys()].join(', ')}`);
+    if (!found)
+      throw new UsageError(`Unknown framework "${id}".`, `Available: ${[...this.adapters.keys()].join(', ')}`);
     return found;
   }
 
   recipe(id: string): Recipe {
     const found = this.recipes.get(id);
-    if (!found) throw new UsageError(`Unknown recipe "${id}".`, `Available: ${[...this.recipes.keys(), 'docker', 'ci'].join(', ')}`);
+    if (!found)
+      throw new UsageError(
+        `Unknown recipe "${id}".`,
+        `Available: ${[...this.recipes.keys(), 'docker', 'ci'].join(', ')}`,
+      );
     return found;
   }
 
@@ -34,9 +39,13 @@ export class Registry {
   implementation(recipe: Recipe, app: App): RecipeImplementation {
     const same = recipe.implementations.filter((i) => i.target.ecosystem === app.ecosystem);
     const found =
-      same.find((i) => i.target.frameworks?.includes(app.framework)) ?? same.find((i) => i.target.frameworks === undefined);
+      same.find((i) => i.target.frameworks?.includes(app.framework)) ??
+      same.find((i) => i.target.frameworks === undefined);
     if (found) return found;
     const supported = recipe.implementations.flatMap((i) => i.target.frameworks ?? [`any ${i.target.ecosystem} app`]);
-    throw new UsageError(`${recipe.title} is not available for ${app.framework} yet.`, `Supported: ${supported.join(', ')}`);
+    throw new UsageError(
+      `${recipe.title} is not available for ${app.framework} yet.`,
+      `Supported: ${supported.join(', ')}`,
+    );
   }
 }

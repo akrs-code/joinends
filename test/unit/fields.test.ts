@@ -9,7 +9,13 @@ describe('fields', () => {
       { type: 'text', required: false },
       { type: 'date', required: false },
     ]));
-  it.each([['no type', 'total'], ['an unknown type', 'total:money'], ['an odd ending', 'total:number:maybe'], ['a name every table has', 'id:number'], ['a bad name', '1st:number']])('refuses %s', (_why, field) =>
-    expect(() => parseFields([field])).toThrow());
-  it('refuses the same name twice, however it is written', () => expect(() => parseFields(['due_date:date', 'dueDate:date'])).toThrow());
+  it.each([
+    ['no type', 'total'],
+    ['an unknown type', 'total:money'],
+    ['an odd ending', 'total:number:maybe'],
+    ['a name every table has', 'id:number'],
+    ['a bad name', '1st:number'],
+  ])('refuses %s', (_why, field) => expect(() => parseFields([field])).toThrow());
+  it('refuses the same name twice, however it is written', () =>
+    expect(() => parseFields(['due_date:date', 'dueDate:date'])).toThrow());
 });

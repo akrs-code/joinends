@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { InstalledSkillSchema } from './skills.js';
 import { RepoPath, Slug } from './primitives.js';
+import { InstalledSkillSchema } from './skills.js';
 
 export const Ecosystem = z.enum(['js', 'php', 'ruby', 'python', 'go', 'java']);
 export type Ecosystem = z.infer<typeof Ecosystem>;
@@ -40,7 +40,8 @@ export type PackageManager = App['packageManager'];
 export const JS_MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'] as const;
 /** Outside JS there is one package manager per language, so nobody is asked. */
 const LANGUAGE_MANAGER = { php: 'composer', ruby: 'bundler', python: 'uv', go: 'go', java: 'maven' } as const;
-export const managerFor = <T extends PackageManager | undefined>(ecosystem: Ecosystem, js: T): PackageManager | T => (ecosystem === 'js' ? js : LANGUAGE_MANAGER[ecosystem]);
+export const managerFor = <T extends PackageManager | undefined>(ecosystem: Ecosystem, js: T): PackageManager | T =>
+  ecosystem === 'js' ? js : LANGUAGE_MANAGER[ecosystem];
 
 export const ManifestSchema = z
   .strictObject({

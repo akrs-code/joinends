@@ -120,7 +120,8 @@ export class Journal {
 
   private async snapshot(scope: string): Promise<Snapshot> {
     const type = await pathType(scope);
-    const was = type === 'missing' ? 'missing' : type === 'dir' && (await readdir(scope)).length === 0 ? 'empty' : 'filled';
+    const was =
+      type === 'missing' ? 'missing' : type === 'dir' && (await readdir(scope)).length === 0 ? 'empty' : 'filled';
     const before: Snapshot['before'] = {};
     for (const file of await listFiles(scope)) {
       if ((await pathType(file)) === 'link') {
@@ -190,7 +191,8 @@ export class Journal {
     if (s.was === 'filled') return pruneEmpty(s.scope, false);
     if (edited) return pruneEmpty(s.scope, false);
     if (s.was === 'missing') return rm(s.scope, { recursive: true, force: true });
-    for (const child of await readdir(s.scope).catch(() => [])) await rm(join(s.scope, child), { recursive: true, force: true });
+    for (const child of await readdir(s.scope).catch(() => []))
+      await rm(join(s.scope, child), { recursive: true, force: true });
   }
 }
 
@@ -198,7 +200,8 @@ export class Journal {
 async function pruneEmpty(dir: string, removeSelf: boolean): Promise<void> {
   if ((await pathType(dir)) !== 'dir') return;
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory() && !['node_modules', 'vendor', '.git'].includes(entry.name)) await pruneEmpty(join(dir, entry.name), true);
+    if (entry.isDirectory() && !['node_modules', 'vendor', '.git'].includes(entry.name))
+      await pruneEmpty(join(dir, entry.name), true);
   }
   if (removeSelf) await rmdir(dir).catch(() => undefined);
 }

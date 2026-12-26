@@ -1,13 +1,13 @@
 import { join } from 'node:path';
+import { appContext } from '../core/context.js';
 import type { FrameworkAdapter, PlanContext } from '../core/contracts/adapter.js';
 import type { App } from '../core/contracts/manifest.js';
-import { appContext } from '../core/context.js';
 import type { Operation } from '../core/contracts/operations.js';
 import type { InstalledSkill, SkillTarget } from '../core/contracts/skills.js';
 import { UserError } from '../core/errors.js';
 import { pathType } from '../core/executor/files.js';
 import { manifestOperation } from '../core/manifest/store.js';
-import { integrityOf, loadSkill, readSkillFolder, type LoadedSkill } from './load.js';
+import { integrityOf, type LoadedSkill, loadSkill, readSkillFolder } from './load.js';
 
 const scopeDir = (ctx: PlanContext, scope: string): string => {
   const app = ctx.manifest.apps.find((a) => a.id === scope);
@@ -24,7 +24,13 @@ function record(ctx: PlanContext, skill: LoadedSkill, scope: string, targets: Sk
     // A link can fall back to a copy on Windows, so look at what is really there.
     const copied = (await pathType(claude(scopeDir(ctx, scope), skill.name))) === 'dir';
     const entry: InstalledSkill = {
-      name: skill.name, source: skill.source, resolved: skill.resolved, integrity: skill.integrity, scope, targets, mode: copied ? 'copy' : 'link',
+      name: skill.name,
+      source: skill.source,
+      resolved: skill.resolved,
+      integrity: skill.integrity,
+      scope,
+      targets,
+      mode: copied ? 'copy' : 'link',
     };
     const at = m.skills.findIndex((s) => s.name === skill.name && s.scope === scope);
     if (at < 0) m.skills.push(entry);
@@ -33,19 +39,37 @@ function record(ctx: PlanContext, skill: LoadedSkill, scope: string, targets: Sk
 }
 
 /** One real copy in .agents/skills. Other tools get a link or a pointer to it. */
-export async function planSkillAdd(ctx: PlanContext, skill: LoadedSkill, scope: string, targets: SkillTarget[]): Promise<Operation[]> {
+export async function planSkillAdd(
+  ctx: PlanContext,
+  skill: LoadedSkill,
+  scope: string,
+  targets: SkillTarget[],
+): Promise<Operation[]> {
   const base = scopeDir(ctx, scope);
   const dir = home(base, skill.name);
   const installed = ctx.manifest.skills.some((s) => s.name === skill.name && s.scope === scope);
   if (!installed && (await ctx.exists(dir))) {
-    throw new UserError(`${dir} already exists, but joinends did not install it.`, 'Rename or remove that folder first.');
+    throw new UserError(
+      `${dir} already exists, but joinends did not install it.`,
+      'Rename or remove that folder first.',
+    );
   }
   const operations: Operation[] = installed && (await ctx.exists(dir)) ? [] : writes(dir, skill, 'fail');
-  if (operations.length === 0) operations.push({ kind: 'note', level: 'info', text: `${skill.name} is already installed. Use "joinends skill update" to refresh it.` });
+  if (operations.length === 0)
+    operations.push({
+      kind: 'note',
+      level: 'info',
+      text: `${skill.name} is already installed. Use "joinends skill update" to refresh it.`,
+    });
   if (targets.includes('claude')) operations.push({ kind: 'link', path: claude(base, skill.name), target: dir });
   if (targets.includes('cursor')) {
     const pointer = `---\ndescription: ${JSON.stringify(skill.description)}\nalwaysApply: false\n---\n\nFollow the instructions in .agents/skills/${skill.name}/SKILL.md.\n`;
-    operations.push({ kind: 'write', path: join(base, '.cursor', 'rules', `${skill.name}.mdc`), content: pointer, ifExists: 'skip' });
+    operations.push({
+      kind: 'write',
+      path: join(base, '.cursor', 'rules', `${skill.name}.mdc`),
+      content: pointer,
+      ifExists: 'skip',
+    });
   }
   if (!installed) {
     operations.push(record(ctx, skill, scope, targets));
@@ -61,13 +85,30 @@ export async function planSkillAdd(ctx: PlanContext, skill: LoadedSkill, scope: 
 }
 
 /** Skills that a framework's own tool installs. joinends only runs the tool and records that it did. */
-export async function planNativeSkill(ctx: PlanContext, adapter: FrameworkAdapter, tool: string, app: App, action: 'add' | 'update'): Promise<Operation[]> {
+export async function planNativeSkill(
+  ctx: PlanContext,
+  adapter: FrameworkAdapter,
+  tool: string,
+  app: App,
+  action: 'add' | 'update',
+): Promise<Operation[]> {
   const native = adapter.nativeSkills?.[tool];
   if (!native) throw new UserError(`${adapter.displayName} has no skill installer called "${tool}".`);
-  const entry: InstalledSkill = { name: tool, source: { kind: 'native', tool }, resolved: 'latest', scope: app.id, targets: ['claude'], mode: 'native' };
+  const entry: InstalledSkill = {
+    name: tool,
+    source: { kind: 'native', tool },
+    resolved: 'latest',
+    scope: app.id,
+    targets: ['claude'],
+    mode: 'native',
+  };
   return [
     ...(await native[action](appContext(ctx, app))),
-    manifestOperation(ctx.root, `record skill ${tool}`, (m) => void (m.skills.some((s) => s.name === tool && s.scope === app.id) || m.skills.push(entry))),
+    manifestOperation(
+      ctx.root,
+      `record skill ${tool}`,
+      (m) => void (m.skills.some((s) => s.name === tool && s.scope === app.id) || m.skills.push(entry)),
+    ),
   ];
 }
 
@@ -87,13 +128,22 @@ export async function planSkillUpdate(
     const now = current.length > 0 ? integrityOf(current) : null;
     if (now === latest.integrity) continue;
     if (now !== null && now !== entry.integrity && !(await mayReplaceEdits(entry.name))) {
-      operations.push({ kind: 'note', level: 'warn', text: `${entry.name} has local edits, so it was not updated. Use --force to replace them.` });
+      operations.push({
+        kind: 'note',
+        level: 'warn',
+        text: `${entry.name} has local edits, so it was not updated. Use --force to replace them.`,
+      });
       return operations;
     }
     operations.push(...writes(dir, latest, 'replace'));
     const wanted = new Set(latest.files.map((f) => f.path));
     const stale = current.filter((f) => !wanted.has(f.path)).map((f) => f.path);
-    if (stale.length > 0) operations.push({ kind: 'note', level: 'todo', text: `${entry.name} no longer contains ${stale.join(', ')}. Delete it if you do not need it.` });
+    if (stale.length > 0)
+      operations.push({
+        kind: 'note',
+        level: 'todo',
+        text: `${entry.name} no longer contains ${stale.join(', ')}. Delete it if you do not need it.`,
+      });
   }
   if (operations.length === 0) return [{ kind: 'note', level: 'info', text: `${entry.name} is up to date.` }];
   return [...operations, record(ctx, latest, entry.scope, entry.targets)];

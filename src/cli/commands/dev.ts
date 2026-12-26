@@ -2,8 +2,8 @@ import { connect } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { styleText } from 'node:util';
-import type { App } from '../../core/contracts/manifest.js';
 import { appContext, planContext } from '../../core/context.js';
+import type { App } from '../../core/contracts/manifest.js';
 import { UserError } from '../../core/errors.js';
 import { commandLine } from '../../core/executor/executor.js';
 import { startServer } from '../../core/executor/process.js';
@@ -23,17 +23,27 @@ const answers = (host: string, port: number): Promise<boolean> =>
     };
     socket.once('connect', end(true)).once('error', end(false)).once('timeout', end(false));
   });
-const inUse = async (port: number): Promise<boolean> => (await Promise.all([answers('127.0.0.1', port), answers('::1', port)])).includes(true);
+const inUse = async (port: number): Promise<boolean> =>
+  (await Promise.all([answers('127.0.0.1', port), answers('::1', port)])).includes(true);
 
 /** Checks everything first, so one missing thing does not leave the other servers running. */
 async function problems(apps: { app: App; installed: boolean; install: string }[]): Promise<string[]> {
   const found: string[] = [];
   for (const { app, installed, install } of apps) {
-    if (!installed) found.push(`${app.id}: its packages are not installed. Run "${install}" in ${app.path === '.' ? 'the project folder' : `${app.path}/`}.`);
+    if (!installed)
+      found.push(
+        `${app.id}: its packages are not installed. Run "${install}" in ${app.path === '.' ? 'the project folder' : `${app.path}/`}.`,
+      );
     if (app.port === undefined) continue;
     const twin = apps.find((a) => a.app !== app && a.app.port === app.port);
-    if (twin) found.push(`${app.id} and ${twin.app.id} both use port ${app.port}. Change "port" for one of them in joinends.json.`);
-    else if (await inUse(app.port)) found.push(`${app.id}: port ${app.port} is already in use. Stop the program that uses it, or change "port" in joinends.json.`);
+    if (twin)
+      found.push(
+        `${app.id} and ${twin.app.id} both use port ${app.port}. Change "port" for one of them in joinends.json.`,
+      );
+    else if (await inUse(app.port))
+      found.push(
+        `${app.id}: port ${app.port} is already in use. Stop the program that uses it, or change "port" in joinends.json.`,
+      );
   }
   return [...new Set(found)];
 }
@@ -51,7 +61,8 @@ export async function dev(ui: Ui, ids: string[]): Promise<void> {
   );
 
   if (ui.options.dryRun) {
-    for (const { app, command } of apps) ui.line(`  ${app.id}: in ${app.path}, run "${commandLine(command)}"  ->  http://localhost:${app.port}`);
+    for (const { app, command } of apps)
+      ui.line(`  ${app.id}: in ${app.path}, run "${commandLine(command)}"  ->  http://localhost:${app.port}`);
     return ui.line('\nDry run: nothing was started.');
   }
   const blocked = await problems(apps);
@@ -65,7 +76,11 @@ export async function dev(ui: Ui, ids: string[]): Promise<void> {
 
   const servers = apps.map(({ app, cwd, command }, i) => {
     const tag = styleText(COLORS[i % COLORS.length] ?? 'cyan', app.id.padEnd(width));
-    const server = startServer(command.bin, command.args, { cwd, env: { ...color, ...command.env }, onLine: (line) => ui.line(`${tag} | ${line}`) });
+    const server = startServer(command.bin, command.args, {
+      cwd,
+      env: { ...color, ...command.env },
+      onLine: (line) => ui.line(`${tag} | ${line}`),
+    });
     return { app, command, ...server };
   });
 
@@ -89,6 +104,13 @@ export async function dev(ui: Ui, ids: string[]): Promise<void> {
   if (first === null) return ui.line('\nStopped.');
   // Windows reports a program that was killed with a huge number, which says nothing useful.
   const others = servers.length > 1 ? ' The other apps were stopped too.' : '';
-  if (first.result.missing) throw new UserError(`"${first.command.bin}" was not found, so ${first.app.id} did not start.${others}`, 'Run "joinends doctor" to see how to install it.');
-  throw new UserError(`${first.app.id} stopped${first.result.code === null || first.result.code > 255 ? '' : ` with exit code ${first.result.code}`}.${others}`, 'Its last messages are above.');
+  if (first.result.missing)
+    throw new UserError(
+      `"${first.command.bin}" was not found, so ${first.app.id} did not start.${others}`,
+      'Run "joinends doctor" to see how to install it.',
+    );
+  throw new UserError(
+    `${first.app.id} stopped${first.result.code === null || first.result.code > 255 ? '' : ` with exit code ${first.result.code}`}.${others}`,
+    'Its last messages are above.',
+  );
 }

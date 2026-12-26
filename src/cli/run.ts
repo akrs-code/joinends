@@ -71,7 +71,10 @@ export async function runPlan(ui: Ui, plan: RunPlan): Promise<void> {
 async function startJournal(plan: RunPlan): Promise<Journal> {
   const old = await Journal.open(plan.root);
   if (old && old.data.status !== 'done' && old.data.request !== undefined && old.data.entries.length > 0) {
-    throw new UserError('The last "joinends init" here did not finish.', 'Run "joinends resume" to continue it, or "joinends rollback" to undo it.');
+    throw new UserError(
+      'The last "joinends init" here did not finish.',
+      'Run "joinends resume" to continue it, or "joinends rollback" to undo it.',
+    );
   }
   return Journal.start(plan.root, plan.command, plan.request);
 }

@@ -3,7 +3,14 @@ import { camel } from './names.js';
 
 /** A field as a line of a TypeScript type. */
 export function tsField(field: Field): string {
-  const type = isWords(field) || field.type === 'date' ? 'string' : field.type === 'datetime' ? 'Date' : field.type === 'boolean' ? 'boolean' : 'number';
+  const type =
+    isWords(field) || field.type === 'date'
+      ? 'string'
+      : field.type === 'datetime'
+        ? 'Date'
+        : field.type === 'boolean'
+          ? 'boolean'
+          : 'number';
   return `${camel(field.name)}: ${type}${field.required ? '' : ' | null'};`;
 }
 
@@ -13,4 +20,14 @@ export function jsBody(fields: readonly Field[], turn = 0): string {
 }
 
 /** Names that Mongoose documents use themselves. */
-export const MONGOOSE_NAMES = ['model', 'on', 'db', 'mongoose', 'increment', 'is-modified', 'validate-sync', 'created-at', 'updated-at'];
+export const MONGOOSE_NAMES = [
+  'model',
+  'on',
+  'db',
+  'mongoose',
+  'increment',
+  'is-modified',
+  'validate-sync',
+  'created-at',
+  'updated-at',
+];
