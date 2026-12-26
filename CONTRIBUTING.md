@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports, ideas and pull requests are welcome. For a larger change, such as a new framework, open an issue first so we can agree on how it should work.
+Bug reports, ideas and pull requests are welcome. For a larger change, such as a new framework, open an issue first so we can agree on how it should work. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
 

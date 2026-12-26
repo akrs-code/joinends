@@ -29,8 +29,30 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      # The first version goes to npm by hand, because npm only trusts this file once the package exists.
+      - name: See if there is something to publish
+        id: check
+        run: |
+          status() { curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$1"; }
+          version=$(node -p "require('./package.json').version")
+          package=$(status mixstack)
+          release=$(status "mixstack/$version")
+          if [ "$package" = 404 ]; then
+            echo "::notice::mixstack is not on npm yet. Publish the first version by hand."
+          elif [ "$release" = 200 ]; then
+            echo "::notice::mixstack $version is already on npm."
+          elif [ "$package" = 200 ] && [ "$release" = 404 ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::npm answered $package and $release. Run this job again later."
+            exit 1
+          fi
       # No install scripts of other packages may run where a release is made.
-      - run: npm ci --ignore-scripts
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm publish
+      - if: steps.check.outputs.publish == 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.check.outputs.publish == 'true'
+        run: npm run typecheck
+      - if: steps.check.outputs.publish == 'true'
+        run: npm test
+      - if: steps.check.outputs.publish == 'true'
+        run: npm publish

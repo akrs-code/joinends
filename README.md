@@ -180,7 +180,7 @@ With MongoDB, the JavaScript frameworks use Mongoose and the others use the libr
 ## Skills for AI coding agents
 
 ```sh
-mixstack skill add mixstack-project                       # comes with mixstack
+mixstack skill add mixstack-project                   # comes with mixstack
 mixstack skill add ./my-skill                         # a folder
 mixstack skill add anthropics/skills/skills/pdf       # GitHub: owner/repo/folder, #branch if you want one
 mixstack skill add native:laravel-boost               # Laravel's own skills; native:expo-agent-cli for Expo
