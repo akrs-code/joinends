@@ -2,7 +2,7 @@
 
 While the version starts with 0, commands and files may still change between releases.
 
-## Unreleased
+## 0.9.0
 
 - `joinends verify` starts every app, checks that the frontends reach the backend the way a browser would, and stops them again. It names the file to change when a port, an API address or a CORS setting no longer matches.
 
