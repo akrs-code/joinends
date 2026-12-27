@@ -35,7 +35,6 @@
   "files": [
     "dist",
     "templates",
-    "skills",
     "NOTICE"
   ],
   "engines": {

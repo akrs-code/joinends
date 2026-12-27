@@ -101,11 +101,7 @@ command(
   .action((id: string, o) => add(ui(o), id, o));
 
 const skill = program.command('skill').description('install skills for AI coding agents');
-command(
-  skill,
-  'add [source]',
-  'install a skill: bundled, from a folder, from GitHub (owner/repo/folder), or native:<tool>',
-)
+command(skill, 'add [source]', 'install a skill from a folder, from GitHub (owner/repo/folder), or native:<tool>')
   .option('--app <id>', 'install inside one app instead of the project root')
   .option('--target <targets>', 'agents, claude, cursor (default: agents,claude)')
   .action((source: string | undefined, o) => skillAdd(ui(o), source, o));

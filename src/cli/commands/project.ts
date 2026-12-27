@@ -17,7 +17,7 @@ import { dockerLogin } from '../../layouts/docker.js';
 import { composeOperation, taskFile } from '../../layouts/monorepo.js';
 import { agentsOperation } from '../../layouts/root-files.js';
 import { planRecipe } from '../../recipes/plan.js';
-import { bundledSkills, loadSkill, parseSource } from '../../skills/load.js';
+import { loadSkill, parseSource } from '../../skills/load.js';
 import { planNativeSkill, planSkillAdd, planSkillUpdate } from '../../skills/plan.js';
 import { registry } from '../registry.js';
 import { printUndo, runPlan } from '../run.js';
@@ -268,13 +268,14 @@ export async function skillAdd(
   const native = manifest.apps.flatMap((app) =>
     Object.keys(registry.adapter(app.framework).nativeSkills ?? {}).map((tool) => ({ app, tool })),
   );
+  if (sourceArg === undefined && native.length === 0)
+    throw new UsageError('Which skill? Pass a folder, such as ./my-skill, or owner/repo/folder on GitHub.');
   const input =
     sourceArg ??
     (await ui.choose({
       message: 'Which skill?',
       flag: 'its name',
       options: [
-        ...(await bundledSkills()).map((s) => ({ value: s, label: s })),
         ...[...new Set(native.map((n) => n.tool))].map((tool) => ({
           value: `native:${tool}`,
           label: `${tool} (official, from the framework)`,
@@ -339,9 +340,7 @@ export async function skillList(ui: Ui): Promise<void> {
   if (manifest.skills.length === 0) ui.line('No skills installed.');
   for (const s of manifest.skills)
     ui.line(`  ${s.name}  ${s.resolved.slice(0, 19)}  from ${s.source.kind}  in ${s.scope}`);
-  const available = (await bundledSkills()).filter((b) => !manifest.skills.some((s) => s.name === b));
-  if (available.length > 0) ui.line(`Available: ${available.join(', ')}`);
-  ui.result(true, [], { installed: manifest.skills, available });
+  ui.result(true, [], { installed: manifest.skills });
 }
 
 export async function skillUpdate(ui: Ui, name: string | undefined, opts: { force?: boolean }): Promise<void> {

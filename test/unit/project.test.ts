@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { kebab, pascal, plural, singular } from '../../src/adapters/_shared/names.js';
 import { adapters } from '../../src/adapters/index.js';
+import type { PlanContext } from '../../src/core/contracts/adapter.js';
 import { managerFor } from '../../src/core/contracts/manifest.js';
+import type { InstalledSkill } from '../../src/core/contracts/skills.js';
 import { listFiles } from '../../src/core/executor/files.js';
 import { packageRoot } from '../../src/core/package-root.js';
 import { checkRequirements } from '../../src/core/preflight/check.js';
 import { Registry } from '../../src/core/registry.js';
 import { recipes } from '../../src/recipes/index.js';
-import { bundledSkills, loadSkill } from '../../src/skills/load.js';
+import { planSkillUpdate } from '../../src/skills/plan.js';
 
 const registry = new Registry(adapters, recipes);
 
@@ -46,8 +48,17 @@ describe('every recipe', () => {
   });
 });
 
-it('loads every bundled skill', async () => {
-  for (const name of await bundledSkills()) expect((await loadSkill({ kind: 'registry', name }, '/')).name).toBe(name);
+it('keeps a skill that older versions came with', async () => {
+  const entry: InstalledSkill = {
+    name: 'joinends-project',
+    source: { kind: 'registry', name: 'joinends-project' },
+    resolved: '0.8.1',
+    scope: 'root',
+    targets: ['agents'],
+    mode: 'link',
+  };
+  const operations = await planSkillUpdate({} as PlanContext, entry, async () => true);
+  expect(operations).toEqual([expect.objectContaining({ kind: 'note', text: expect.stringContaining('was kept') })]);
 });
 
 it('converts names', () => {

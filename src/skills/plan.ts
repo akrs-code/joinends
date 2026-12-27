@@ -117,6 +117,15 @@ export async function planSkillUpdate(
   entry: InstalledSkill,
   mayReplaceEdits: (name: string) => Promise<boolean>,
 ): Promise<Operation[]> {
+  if (entry.source.kind === 'registry') {
+    return [
+      {
+        kind: 'note',
+        level: 'info',
+        text: `joinends no longer comes with ${entry.name}, so your copy was kept as it is.`,
+      },
+    ];
+  }
   const latest = await loadSkill(entry.source, ctx.root);
   const base = scopeDir(ctx, entry.scope);
   const copies = [home(base, entry.name)];

@@ -5,6 +5,7 @@ While the version starts with 0, commands and files may still change between rel
 ## 0.9.0
 
 - `joinends verify` starts every app, checks that the frontends reach the backend the way a browser would, and stops them again. It names the file to change when a port, an API address or a CORS setting no longer matches.
+- joinends no longer comes with its own skill, `joinends-project`. Copies you installed stay as they are. `joinends skill add` still installs skills from a folder, from GitHub or from your framework.
 
 ## 0.8.1
 

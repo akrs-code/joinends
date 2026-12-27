@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { copyFile, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execa, type Options } from 'execa';
@@ -143,13 +143,16 @@ describe.concurrent('workflow', () => {
       '--yes',
     );
     const root = join(base, 'api');
+    const skill = join(base, 'my-skill');
+    await mkdir(skill);
+    await writeFile(join(skill, 'SKILL.md'), '---\nname: my-skill\ndescription: A test\n---\n');
     const steps = [
       ['add', 'cloudinary'],
       ...SERVICES.map((id) => ['add', id]),
       ['g', 'resource', 'orders'],
       ['g', 'resource', 'parcels', ...FIELDS],
       ['g', 'model', 'customer'],
-      ['skill', 'add', 'joinends-project'],
+      ['skill', 'add', skill],
     ];
     for (const step of steps) await joinends(root, ...step);
     await commit(root);

@@ -1,9 +1,8 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { SkillName, type SkillSource } from '../core/contracts/skills.js';
 import { UsageError, UserError } from '../core/errors.js';
 import { hash, listFiles, pathType, toPosix } from '../core/executor/files.js';
-import { packageRoot, version } from '../core/package-root.js';
 import { findSkillFolder, parseGithub, withCheckout } from './github.js';
 
 export interface LoadedSkill {
@@ -14,9 +13,6 @@ export interface LoadedSkill {
   files: { path: string; data: Buffer }[]; // POSIX paths inside the skill
   integrity: string;
 }
-
-const bundledDir = (): string => join(packageRoot(), 'skills');
-export const bundledSkills = async (): Promise<string[]> => (await readdir(bundledDir())).sort();
 
 /** Same result whatever line endings git checked the files out with. */
 export function integrityOf(files: { path: string; data: Buffer }[]): string {
@@ -36,8 +32,6 @@ export async function readSkillFolder(dir: string): Promise<{ path: string; data
 }
 
 export async function parseSource(input: string, root: string, cwd: string): Promise<SkillSource> {
-  const bundled = input.replace(/^registry:/, '');
-  if ((await bundledSkills()).includes(bundled)) return { kind: 'registry', name: bundled };
   const path = resolve(cwd, input.replace(/^local:/, ''));
   if ((await pathType(path)) === 'dir') {
     const inside = relative(root, path);
@@ -46,8 +40,8 @@ export async function parseSource(input: string, root: string, cwd: string): Pro
   const github = parseGithub(input);
   if (github) return github;
   throw new UsageError(
-    `"${input}" is not a bundled skill, a folder or a GitHub address.`,
-    `Bundled skills: ${(await bundledSkills()).join(', ')}`,
+    `"${input}" is not a folder or a GitHub address.`,
+    'Pass a folder, such as ./my-skill, or owner/repo/folder on GitHub.',
   );
 }
 
@@ -66,6 +60,7 @@ export async function loadSkill(
   choose: Choose = refuseToChoose,
 ): Promise<LoadedSkill> {
   if (source.kind === 'native') throw new UserError(`${source.tool} installs its own skills.`);
+  if (source.kind === 'registry') throw new UserError(`joinends no longer comes with the skill "${source.name}".`);
   if (source.kind === 'github') {
     return withCheckout(source, async (checkout, commit) => {
       const subdir = await findSkillFolder(checkout, source, choose);
@@ -77,9 +72,8 @@ export async function loadSkill(
       return { ...skill, resolved: commit };
     });
   }
-  const dir = source.kind === 'registry' ? join(bundledDir(), source.name) : resolve(root, source.path);
-  const skill = await readSkill(dir, source, dir);
-  return source.kind === 'registry' ? { ...skill, resolved: version() } : skill;
+  const dir = resolve(root, source.path);
+  return readSkill(dir, source, dir);
 }
 
 const MAX_FILES = 200;

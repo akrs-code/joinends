@@ -62,7 +62,6 @@ joinends generate resource invoices total:number status:string --app backend
 joinends add cloudinary --app backend
 joinends add ci               # runs the tests on GitHub
 joinends preset save mine     # then: joinends init next-shop --preset mine
-joinends skill add joinends-project
 ```
 
 | Command | What it does |
@@ -187,7 +186,6 @@ With MongoDB, the JavaScript frameworks use Mongoose and the others use the libr
 ## Skills for AI coding agents
 
 ```sh
-joinends skill add joinends-project                   # comes with joinends
 joinends skill add ./my-skill                         # a folder
 joinends skill add anthropics/skills/skills/pdf       # GitHub: owner/repo/folder, #branch if you want one
 joinends skill add native:laravel-boost               # Laravel's own skills; native:expo-agent-cli for Expo
