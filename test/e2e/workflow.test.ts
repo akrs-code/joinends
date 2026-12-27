@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execa, type Options } from 'execa';
@@ -42,6 +42,16 @@ const commit = async (cwd: string) => {
   await git(cwd, 'commit', '-qm', 'step');
 };
 const status = async (cwd: string) => (await git(cwd, 'status', '--porcelain')).stdout;
+
+/** Starts the apps for real. Tests run side by side, so only use this in ones that have different ports. */
+const verified = async (cwd: string) => {
+  const env = join(cwd, 'backend', '.env');
+  if (!existsSync(env)) await copyFile(`${env}.example`, env);
+  const { stdout } = await joinends(cwd, 'verify', '--json');
+  const { ok, steps } = JSON.parse(stdout) as { ok: boolean; steps: { text: string }[] };
+  expect(ok).toBe(true);
+  expect(steps.at(-1)?.text).toMatch(/^frontend reaches http/);
+};
 
 /** One field of every type. */
 const FIELDS = [
@@ -112,6 +122,7 @@ describe.concurrent('workflow', () => {
     const routes = await run('php', ['artisan', 'route:list'], { cwd: join(root, 'backend') });
     expect(routes.stdout).toMatch(/connection-check[^]*invoices/);
     await run('npm', ['run', 'build'], { cwd: join(root, 'frontend') });
+    await verified(root);
   });
 
   it('NestJS, modular', { timeout: 1_200_000 }, async () => {
@@ -299,6 +310,7 @@ describe.concurrent('workflow', () => {
       run('npm', ['run', 'build'], { cwd: join(root, 'backend') }),
       run('npm', ['test'], { cwd: join(root, 'backend') }),
     ]);
+    await verified(root);
   });
 
   it('SvelteKit and Go', { timeout: 1_200_000 }, async () => {
@@ -378,6 +390,7 @@ describe.concurrent('workflow', () => {
         cwd: join(root, 'backend'),
       }),
     ]);
+    await verified(root);
   });
 
   it('Nuxt with a database', { timeout: 1_200_000 }, async () => {

@@ -4,7 +4,7 @@ import type { Operation } from '../../core/contracts/operations.js';
 import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import {
   addJsPackages,
   detectJs,
@@ -22,6 +22,12 @@ async function srcPrefix(ctx: AppContext): Promise<string> {
   if (await ctx.exists(join(ctx.appDir, 'src'))) return 'src/';
   return (await ctx.exists(join(ctx.appDir, 'app'))) ? '' : 'src/';
 }
+
+const addressFiles = async (ctx: AppContext): Promise<AddressFiles> => ({
+  src: await srcPrefix(ctx),
+  key: 'EXPO_PUBLIC_API_URL',
+  env: 'process.env.EXPO_PUBLIC_API_URL',
+});
 
 const syncSkills = async (ctx: AppContext): Promise<Operation[]> => [
   {
@@ -145,13 +151,12 @@ export const expo: FrameworkAdapter = {
   },
 
   asClient: {
+    address: async (ctx) => clientAddress(ctx, await addressFiles(ctx)),
     async use(ctx, apiUrl) {
       const src = await srcPrefix(ctx);
       return [
         ...(await connectClient(ctx, apiUrl, {
-          src,
-          key: 'EXPO_PUBLIC_API_URL',
-          env: 'process.env.EXPO_PUBLIC_API_URL',
+          ...(await addressFiles(ctx)),
           page: async (helper) => [
             {
               path: `${src}app/connection-check.tsx`,

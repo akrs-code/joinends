@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Command, Option } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { FIELD_TYPES } from '../core/contracts/field.js';
 import { UserError } from '../core/errors.js';
 import { version } from '../core/package-root.js';
@@ -9,6 +9,7 @@ import { doctor } from './commands/doctor.js';
 import { type InitOptions, init, resume } from './commands/init.js';
 import { presetList, presetRemove, presetSave, presetShow } from './commands/preset.js';
 import { add, connect, generate, rollback, skillAdd, skillList, skillUpdate } from './commands/project.js';
+import { verify } from './commands/verify.js';
 import { registry } from './registry.js';
 import { type GlobalOptions, Ui } from './ui.js';
 
@@ -40,6 +41,10 @@ function command(parent: Command, name: string, description: string): Command {
 
 const names = (side: 'frontend' | 'backend'): string => [...registry.forSide(side).map((a) => a.id), 'none'].join(', ');
 const collect = (value: string, all: string[] = []): string[] => [...all, value];
+const seconds = (value: string): number => {
+  if (!/^[1-9]\d{0,4}$/.test(value)) throw new InvalidArgumentError('Use a whole number of seconds.');
+  return Number(value);
+};
 const ui = (o: GlobalOptions): Ui => new Ui(o);
 
 command(program, 'init [name]', 'create a project')
@@ -122,6 +127,9 @@ command(preset, 'remove <name>', 'delete a preset').action((name: string, o) => 
 command(program, 'dev [apps...]', 'start every app, or only the ones you name').action((ids: string[], o) =>
   dev(ui(o), ids),
 );
+command(program, 'verify', 'start every app, check that the frontends reach the backend, and stop them again')
+  .option('--timeout <seconds>', 'how long an app may take to start', seconds, 180)
+  .action((o) => verify(ui(o), o));
 command(program, 'connect', 'connect a frontend to a backend: API address, CORS and a sample call')
   .option('--frontend <id>', 'app that makes the calls')
   .option('--backend <id>', 'app that answers them')

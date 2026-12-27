@@ -15,6 +15,7 @@ description: Use when adding a resource, database, SDK or skill to a project tha
 - Save the choices of a project with `joinends preset save <name>`, and use them with `joinends init <project> --preset <name>`.
 - Start every app with `joinends dev`, or some of them with `joinends dev <id>`.
 - Let a frontend call a backend with `joinends connect --frontend <id> --backend <id>`. It sets the API address and CORS.
+- After you change a port, an API address or CORS, run `joinends verify`. It starts every app, checks that the frontends reach the backend, stops them, and says which file to change. Stop `joinends dev` first.
 - After you add an app by hand, run `joinends adopt` in the project folder to add it to `joinends.json`.
 - joinends never runs migrations. It prints the command, and you run it after checking the fields. Spring Boot runs them itself when it starts.
 - Add a skill with `joinends skill add <owner/repo/folder>` or `joinends skill add native:<tool>`.

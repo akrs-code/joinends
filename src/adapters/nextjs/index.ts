@@ -3,7 +3,7 @@ import type { AppContext, FrameworkAdapter } from '../../core/contracts/adapter.
 import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import {
   addJsPackages,
   detectJs,
@@ -20,6 +20,12 @@ async function srcPrefix(ctx: AppContext): Promise<string> {
   const flat = (await ctx.exists(join(ctx.appDir, 'app'))) || (await ctx.exists(join(ctx.appDir, 'pages')));
   return flat ? '' : 'src/';
 }
+
+const addressFiles = async (ctx: AppContext): Promise<AddressFiles> => ({
+  src: await srcPrefix(ctx),
+  key: 'NEXT_PUBLIC_API_URL',
+  env: 'process.env.NEXT_PUBLIC_API_URL',
+});
 
 export const nextjs: FrameworkAdapter = {
   id: 'nextjs',
@@ -90,14 +96,13 @@ export const nextjs: FrameworkAdapter = {
   },
 
   asClient: {
+    address: async (ctx) => clientAddress(ctx, await addressFiles(ctx)),
     async use(ctx, apiUrl) {
       const src = await srcPrefix(ctx);
       const at = (path: string): string => join(ctx.appDir, ...`${src}${path}`.split('/'));
       const usesPages = !(await ctx.exists(at('app'))) && (await ctx.exists(at('pages')));
       return connectClient(ctx, apiUrl, {
-        src,
-        key: 'NEXT_PUBLIC_API_URL',
-        env: 'process.env.NEXT_PUBLIC_API_URL',
+        ...(await addressFiles(ctx)),
         page: async (helper) => [
           {
             path: `${src}${usesPages ? 'pages/connection-check/index.tsx' : 'app/connection-check/page.tsx'}`,

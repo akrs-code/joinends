@@ -4,7 +4,7 @@ import type { Operation, PatchResult } from '../../core/contracts/operations.js'
 import { renderTemplate } from '../../core/template.js';
 import { addToArray } from '../../patchers/arrays.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import {
   addJsPackages,
   detectJs,
@@ -18,6 +18,12 @@ import {
 const DEFAULT_PORT = 4200;
 const ENVIRONMENT = 'src/environments/environment.ts';
 const DEVELOPMENT = 'src/environments/environment.development.ts';
+
+const ADDRESS: AddressFiles = {
+  src: 'src/',
+  env: 'environment.apiUrl',
+  address: { file: DEVELOPMENT, before: "apiUrl: '" },
+};
 
 /** Angular has no .env files. This is what `ng generate environments` sets up, which needs installed packages. */
 export function useEnvironments(source: string): PatchResult {
@@ -160,12 +166,11 @@ export const angular: FrameworkAdapter = {
   },
 
   asClient: {
+    address: (ctx) => clientAddress(ctx, ADDRESS),
     use: (ctx, apiUrl) =>
       connectClient(ctx, apiUrl, {
-        src: 'src/',
-        env: 'environment.apiUrl',
+        ...ADDRESS,
         imports: "import { environment } from '../environments/environment';",
-        address: { file: DEVELOPMENT, before: "apiUrl: '" },
         page: async (helper) => [
           {
             path: 'src/app/connection-check.ts',

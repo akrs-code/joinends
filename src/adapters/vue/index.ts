@@ -4,9 +4,16 @@ import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
 import { addToArray } from '../../patchers/arrays.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import { addJsPackages, installOperations, joinWorkspace, jsDependencies, nodeRequirements } from '../_shared/js.js';
-import { detectVite, VITE_PORT, viteDev, vitePort } from '../_shared/vite.js';
+import { detectVite, VITE_ENV_FILES, VITE_PORT, viteDev, vitePort } from '../_shared/vite.js';
+
+const ADDRESS: AddressFiles = {
+  src: 'src/',
+  key: 'VITE_API_URL',
+  env: 'import.meta.env.VITE_API_URL',
+  envFiles: VITE_ENV_FILES,
+};
 
 export const vue: FrameworkAdapter = {
   id: 'vue',
@@ -53,11 +60,10 @@ export const vue: FrameworkAdapter = {
   detect: (ctx, dir) => detectVite(ctx, dir, 'vue', { page: 'index.html' }),
 
   asClient: {
+    address: (ctx) => clientAddress(ctx, ADDRESS),
     use: (ctx, apiUrl) =>
       connectClient(ctx, apiUrl, {
-        src: 'src/',
-        key: 'VITE_API_URL',
-        env: 'import.meta.env.VITE_API_URL',
+        ...ADDRESS,
         page: async (helper) => [
           {
             path: 'src/views/ConnectionCheck.vue',

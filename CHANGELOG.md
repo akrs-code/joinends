@@ -2,6 +2,10 @@
 
 While the version starts with 0, commands and files may still change between releases.
 
+## 0.9.0
+
+- `joinends verify` starts every app, checks that the frontends reach the backend the way a browser would, and stops them again. It names the file to change when a port, an API address or a CORS setting no longer matches.
+
 ## 0.8.1
 
 A new README, with a picture of `joinends init` and a link to Discussions for questions. The commands work the same as in 0.8.0.
