@@ -4,6 +4,8 @@ import type { Operation } from '../../core/contracts/operations.js';
 import { detectJs, runScript } from './js.js';
 
 export const VITE_PORT = 5173;
+/** Unlike most tools, Vite lets .env.development win over .env.local. */
+export const VITE_ENV_FILES = ['.env.development.local', '.env.development', '.env.local', '.env'] as const;
 
 /** Without --strictPort, Vite silently moves to another port, which the backend would not accept. */
 export const viteDev: FrameworkAdapter['dev'] = ({ app }) =>

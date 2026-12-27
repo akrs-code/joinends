@@ -1,10 +1,10 @@
 import { basename, dirname, join } from 'node:path';
-import type { FrameworkAdapter } from '../../core/contracts/adapter.js';
+import type { AppContext, FrameworkAdapter } from '../../core/contracts/adapter.js';
 import type { PatchResult } from '../../core/contracts/operations.js';
 import { renderTemplate } from '../../core/template.js';
 import { editConfig, objectIn } from '../../patchers/config.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import {
   addJsPackages,
   detectJs,
@@ -16,6 +16,18 @@ import {
 } from '../_shared/js.js';
 
 const DEFAULT_PORT = 3000;
+
+/** Nuxt 3 keeps its code at the top of the project instead of in app/. */
+const srcPrefix = async (ctx: AppContext): Promise<string> =>
+  (await ctx.exists(join(ctx.appDir, 'app'))) ? 'app/' : '';
+
+const addressFiles = async (ctx: AppContext): Promise<AddressFiles> => ({
+  src: await srcPrefix(ctx),
+  key: 'NUXT_PUBLIC_API_URL',
+  env: 'useRuntimeConfig().public.apiUrl',
+  address: { file: 'nuxt.config.ts', before: "apiUrl: '" },
+  envFiles: ['.env'],
+});
 
 /** Adds the address to runtimeConfig.public, where NUXT_PUBLIC_API_URL can change it later. */
 export function publicApiUrl(source: string, url: string): PatchResult {
@@ -134,15 +146,12 @@ export const nuxt: FrameworkAdapter = {
   },
 
   asClient: {
+    address: async (ctx) => clientAddress(ctx, await addressFiles(ctx)),
     async use(ctx, apiUrl) {
-      // Nuxt 3 keeps its code at the top of the project instead of in app/.
-      const src = (await ctx.exists(join(ctx.appDir, 'app'))) ? 'app/' : '';
+      const src = await srcPrefix(ctx);
       return connectClient(ctx, apiUrl, {
-        src,
-        key: 'NUXT_PUBLIC_API_URL',
-        env: 'useRuntimeConfig().public.apiUrl',
+        ...(await addressFiles(ctx)),
         perCall: true,
-        address: { file: 'nuxt.config.ts', before: "apiUrl: '" },
         page: async (helper) => [
           {
             path: `${src}pages/connection-check.vue`,

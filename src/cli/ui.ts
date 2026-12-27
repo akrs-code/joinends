@@ -36,13 +36,14 @@ export class Ui implements Reporter {
     this.line(styleText('dim', `  … ${message}`));
   }
 
-  step(status: 'done' | 'same' | 'warn' | 'plan', message: string, detail?: string): void {
+  step(status: 'done' | 'same' | 'warn' | 'plan' | 'fail', message: string, detail?: string): void {
     this.steps.push({ status, text: message, ...(detail ? { detail } : {}) });
     const icon = {
       done: styleText('green', '✓'),
       same: styleText('dim', '='),
       warn: styleText('yellow', '!'),
       plan: styleText('cyan', '•'),
+      fail: styleText('red', '✗'),
     }[status];
     const short = detail && !detail.includes('\n');
     this.line(`  ${icon} ${message}${short ? styleText('dim', `  (${detail})`) : ''}`);

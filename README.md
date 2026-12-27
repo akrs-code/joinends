@@ -57,6 +57,7 @@ joinends init shop --frontend nextjs --backend laravel --db postgres --yes
 
 cd shop
 joinends dev                  # starts every app; Ctrl+C stops them all
+joinends verify               # checks that the frontend really reaches the backend
 joinends generate resource invoices total:number status:string --app backend
 joinends add cloudinary --app backend
 joinends add ci               # runs the tests on GitHub
@@ -68,6 +69,7 @@ joinends skill add joinends-project
 | --- | --- |
 | `joinends init [name]` | Creates a project |
 | `joinends dev [apps...]` | Starts every app, or only the ones you name |
+| `joinends verify` | Starts every app, checks that the frontends reach the backend, and stops them again |
 | `joinends connect` | Connects a frontend to a backend; `init` already does this for new projects |
 | `joinends adopt` | Sets up joinends in a project you already have |
 | `joinends doctor` | Checks the tools you need |
@@ -202,11 +204,19 @@ When you pick both, `init` connects them:
 - The backend accepts browser requests from the frontend's address only.
 - A sample page calls the backend. Run `joinends dev` and open the address `init` printed, such as `http://localhost:3000/connection-check`, to see it answer. Delete the `connection-check` files, and their route, tab or module entry, when you no longer need them.
 
+Ports and addresses drift apart as a project changes. `joinends verify` finds that:
+
+- It compares the address each frontend calls, from its `.env` files or its code, with the port and path of the backend, and names the file to change.
+- It starts every app and shows the last messages of one that crashes, answers with an error or uses another port, and the keys its `.env` lacks.
+- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer.
+
+It stops the apps afterwards and ends with exit code 1 when it finds a problem, so you can use it in scripts, with `--json` if you like. It does not open a browser. Databases your apps need must be running. `--dry-run` only compares the addresses, and `--timeout <seconds>` changes how long an app may take to start (180).
+
 The addresses default to your local ports. In production, set the API address for the frontend (the key ending in `API_URL` in its `.env.example`; for Angular, `src/environments/environment.ts`) and `CORS_ORIGINS` for the backend. Pass `--no-connect` to skip all this.
 
 ## Use it in an existing project
 
-Run `joinends adopt` in the project's folder. It finds apps in any framework listed above, up to three folders deep, and lists them in `joinends.json`. In Laravel, FastAPI, Express and Go apps it also adds one marker comment where routes are registered. Go apps also get a small helper package, `internal/web`. Express apps must use TypeScript, and Go apps must use Go's own `http.NewServeMux`. After that, `generate`, `add`, `connect` and `dev` work there.
+Run `joinends adopt` in the project's folder. It finds apps in any framework listed above, up to three folders deep, and lists them in `joinends.json`. In Laravel, FastAPI, Express and Go apps it also adds one marker comment where routes are registered. Go apps also get a small helper package, `internal/web`. Express apps must use TypeScript, and Go apps must use Go's own `http.NewServeMux`. After that, `generate`, `add`, `connect`, `dev` and `verify` work there.
 
 It warns you when an app uses a framework version joinends is not tested with, or already has a database library. `adopt` does not change your code beyond that.
 

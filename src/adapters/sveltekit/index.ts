@@ -4,9 +4,9 @@ import type { Operation, PatchResult } from '../../core/contracts/operations.js'
 import { ensureLines } from '../../core/patch/lines.js';
 import { renderTemplate } from '../../core/template.js';
 import { jsCi } from '../_shared/ci.js';
-import { connectClient } from '../_shared/client.js';
+import { type AddressFiles, clientAddress, connectClient } from '../_shared/client.js';
 import { addJsPackages, installOperations, joinWorkspace, jsDependencies, nodeRequirements } from '../_shared/js.js';
-import { detectVite, VITE_PORT, viteDev, vitePort } from '../_shared/vite.js';
+import { detectVite, VITE_ENV_FILES, VITE_PORT, viteDev, vitePort } from '../_shared/vite.js';
 
 const ENV_FILE =
   "import { defineEnvVars } from '@sveltejs/kit/env';\n\nexport const variables = defineEnvVars({\n});\n";
@@ -35,6 +35,8 @@ export const listVariables = (appDir: string, keys: string[]): Operation[] =>
     createWith: ENV_FILE,
     apply: (current) => listVariable(current, key),
   }));
+
+const ADDRESS: AddressFiles = { src: 'src/', key: 'PUBLIC_API_URL', env: 'PUBLIC_API_URL', envFiles: VITE_ENV_FILES };
 
 export const sveltekit: FrameworkAdapter = {
   id: 'sveltekit',
@@ -94,11 +96,10 @@ export const sveltekit: FrameworkAdapter = {
     detectVite(ctx, dir, '@sveltejs/kit', { page: 'src/routes', framework: { title: 'SvelteKit', major: '3' } }),
 
   asClient: {
+    address: (ctx) => clientAddress(ctx, ADDRESS),
     use: (ctx, apiUrl) =>
       connectClient(ctx, apiUrl, {
-        src: 'src/',
-        key: 'PUBLIC_API_URL',
-        env: 'PUBLIC_API_URL',
+        ...ADDRESS,
         imports: "import { PUBLIC_API_URL } from '$app/env/public';",
         page: async (helper) => [
           {

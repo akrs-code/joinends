@@ -85,7 +85,11 @@ export interface FrameworkAdapter {
     accept(ctx: AppContext, origins: string[]): Promise<Operation[]>;
   };
   /** Present when this app can call an API from the browser. */
-  readonly asClient?: { use(ctx: AppContext, apiUrl: string): Promise<Operation[]> };
+  readonly asClient?: {
+    use(ctx: AppContext, apiUrl: string): Promise<Operation[]>;
+    /** The address its code calls during development, or null when it was never connected. */
+    address(ctx: AppContext): Promise<ClientAddress | null>;
+  };
   /** Skill installers that ship with the framework, by the name used in `joinends skill add native:<name>`. */
   readonly nativeSkills?: Record<string, NativeSkill>;
   /** Recipes assume the default layout; this moves their paths for apps laid out differently. */
@@ -95,6 +99,16 @@ export interface FrameworkAdapter {
   /** Values recipe templates and generators can use, e.g. the import extension. */
   templateData(ctx: AppContext): Promise<Record<string, string>>;
   readonly generators: readonly GeneratorStrategy[];
+}
+
+export interface ClientAddress {
+  url: string;
+  /** Where that value is set: a file of the app, or a variable of the shell. */
+  from: string;
+  /** The variable that holds it, when there is one. */
+  key?: string;
+  /** What .env.example says, which other people copy. */
+  example?: string;
 }
 
 export interface DetectedApp {

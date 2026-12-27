@@ -504,6 +504,8 @@ function summary(ui: Ui, root: string, request: InitRequest): () => void {
     }
     if (request.manifest.apps.length > 1)
       ui.line(`  All at once: in ${relative(process.cwd(), root) || '.'}, run "joinends dev"`);
+    if (request.connect && request.install && defaultConnection(request.manifest, registry))
+      ui.line('  To check that they work together: "joinends verify"');
   };
 }
 
