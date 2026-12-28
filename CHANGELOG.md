@@ -1,8 +1,8 @@
 # Changelog
 
-From 1.0.0, a change that breaks existing commands or `joinends.json` files gets a new major version, such as 2.0.0.
+While the version starts with 0, commands and files may still change between releases.
 
-## 1.0.0
+## 0.10.0
 
 Checks:
 
