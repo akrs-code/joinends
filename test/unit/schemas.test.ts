@@ -25,6 +25,12 @@ describe('manifest', () => {
   it.each(['../x', 'C:/x', 'a\\b', '/x', 'a//b', 'a/../b'])('rejects the path %s', (path) =>
     expect(manifest([{ ...api, path }])).toBe(false),
   );
+  it.each(['../../outside', '/tmp/x', 'C:/x', 'src/../../x', 'src\\modules'])('rejects the modules folder %s', (dir) =>
+    expect(manifest([{ ...api, structure: 'modular', modulesDir: dir }])).toBe(false),
+  );
+  it.each(['src/modules', 'app/Modules', 'modules'])('accepts the modules folder %s', (dir) =>
+    expect(manifest([{ ...api, structure: 'modular', modulesDir: dir }])).toBe(true),
+  );
 });
 
 describe('recipe', () => {
