@@ -22,7 +22,7 @@ describe('manifest', () => {
   it('rejects turbo when an app is not JS', () =>
     expect(manifest([api, billing], { repo: 'monorepo', orchestrator: 'turbo' })).toBe(false));
   it('rejects paths that differ only in case', () => expect(manifest([api, { ...billing, path: 'API' }])).toBe(false));
-  it.each(['../x', 'C:/x', 'a\\b', '/x', 'a//b', 'a/../b'])('rejects the path %s', (path) =>
+  it.each(['../x', 'C:/x', 'a\\b', '/x', 'a//b', 'a/../b', 'a\nb'])('rejects the path %s', (path) =>
     expect(manifest([{ ...api, path }])).toBe(false),
   );
   it.each(['../../outside', '/tmp/x', 'C:/x', 'src/../../x', 'src\\modules'])('rejects the modules folder %s', (dir) =>
