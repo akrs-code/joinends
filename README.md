@@ -225,7 +225,7 @@ It warns you when an app uses a framework version joinends is not tested with, o
 - It adds keys to `.env.example` and never touches `.env`. Existing keys are kept and reported. The one exception is `init`, where a chosen database replaces the framework's default database keys; the change is printed.
 - It does not overwrite your files. Running the same command twice changes nothing.
 - If it cannot edit a file safely, it leaves the file alone and prints the step to do by hand.
-- `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. Installed packages and database changes are not undone.
+- `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. If a command failed and you ran it again, both tries are undone. Installed packages and database changes are not undone.
 - Undo data is kept in `~/.joinends/state`, outside your project. Set `JOINENDS_STATE_DIR` to move it.
 
 ## Questions and contributing

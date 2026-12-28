@@ -76,6 +76,11 @@ async function startJournal(plan: RunPlan): Promise<Journal> {
       'Run "joinends resume" to continue it, or "joinends rollback" to undo it.',
     );
   }
+  // Trying a failed command again must not throw away what the project looked like before the first try.
+  if (old && old.data.status !== 'done' && old.data.command === plan.command && old.data.entries.length > 0) {
+    old.data.completedGroups = [];
+    return old;
+  }
   return Journal.start(plan.root, plan.command, plan.request);
 }
 
