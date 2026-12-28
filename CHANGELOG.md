@@ -13,12 +13,14 @@ Rollback:
 
 - `joinends rollback` goes back to before the first try when a command failed and you ran it again. Before, it only went back to the half-finished state.
 - After a command was stopped suddenly, `rollback` and `resume` save copies of the files they undo, because your own edits may be among them.
+- `rollback` keeps a git repository you made or committed to inside a new app. Before, undoing `init` deleted it.
 
 Projects from other people:
 
 - On Windows, joinends no longer runs a program such as `npm.cmd` or `git.cmd` from the project folder instead of the installed one.
 - joinends changes nothing outside the project, also when a link in it leads there. A link inside the project stays a link when its file changes.
 - `joinends.json` no longer accepts a `modulesDir` outside the project. One that ends in a slash or uses backslashes is rejected too.
+- App folders with spaces or symbols work in the generated Makefile and justfile. Before, part of such a name could run as a command.
 
 Secrets and access:
 
