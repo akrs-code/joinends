@@ -14,6 +14,7 @@ Rollback:
 - `joinends rollback` goes back to before the first try when a command failed and you ran it again. Before, it only went back to the half-finished state.
 - After a command was stopped suddenly, `rollback` and `resume` save copies of the files they undo, because your own edits may be among them.
 - `rollback` keeps a git repository you made or committed to inside a new app. Before, undoing `init` deleted it.
+- On Windows, `rollback` no longer stops with an error when a terminal is inside the new project. It empties the folder, which you can then delete yourself.
 
 Projects from other people:
 
