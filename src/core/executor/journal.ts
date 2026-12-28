@@ -214,9 +214,8 @@ export class Journal {
 
     if (s.was === 'filled') return pruneEmpty(s.scope, false);
     if (edited) return pruneEmpty(s.scope, false);
-    if (s.was === 'missing') return rm(s.scope, { recursive: true, force: true });
-    for (const child of await readdir(s.scope).catch(() => []))
-      await rm(join(s.scope, child), { recursive: true, force: true });
+    if (s.was === 'missing') return removeAll(s.scope);
+    for (const child of await readdir(s.scope).catch(() => [])) await removeAll(join(s.scope, child));
   }
 }
 
@@ -240,6 +239,17 @@ async function usersRepositories(s: Snapshot): Promise<string[]> {
     if (changed) found.push(git);
   }
   return found;
+}
+
+/** Windows does not remove a folder that a terminal or program is in. Such a folder is only emptied. */
+async function removeAll(path: string): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if ((await pathType(path)) !== 'dir') throw error; // a file in use is still there
+    for (const child of await readdir(path)) await removeAll(join(path, child));
+    await rmdir(path).catch(() => undefined);
+  }
 }
 
 /** Removes folders left empty by an undo. */
