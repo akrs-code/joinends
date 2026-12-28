@@ -26,7 +26,7 @@ It is not an AI app builder. It does the setup, and you write the app.
 | --- | --- | --- |
 | Next.js, React, Vue, Nuxt, SvelteKit, Angular, Expo | NestJS, Express, Laravel, Rails, Django, FastAPI, Go, Spring Boot | PostgreSQL, MySQL, SQLite, MongoDB |
 
-**Status:** early. Commands and files may still change before 1.0. It is tested most on Linux. If something fails on Windows or macOS, please [report it](https://github.com/akrs-code/joinends/issues).
+**Status:** stable. A change that breaks existing commands or `joinends.json` files gets a new major version. It is tested most on Linux. If something fails on Windows or macOS, please [report it](https://github.com/akrs-code/joinends/issues).
 
 ## Install
 
