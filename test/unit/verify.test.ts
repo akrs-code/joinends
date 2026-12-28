@@ -62,6 +62,19 @@ describe('the address a frontend calls', () => {
       { status: 'wrong', problem: expect.stringContaining('api is at http://localhost:8000/api') },
     ]);
   });
+  it('is checked against a backend that also has pages of its own', async () => {
+    const full = (port: number) => ({ ...laravel(port), role: 'fullstack' });
+    await put(vite('http://localhost:8000'));
+    // It may answer on any path, not only the one for new API routes.
+    expect(await links(react, full(8000))).toMatchObject([{ status: 'ok', api: { id: 'api' } }]);
+    expect(await links(react, full(8001))).toMatchObject([
+      { status: 'wrong', problem: expect.stringContaining('api is at http://localhost:8001') },
+    ]);
+  });
+  it('is no problem when a frontend and an app with its own pages have nothing to do with each other', async () => {
+    await put({ 'web/package.json': '{}' });
+    expect(await links(react, { ...laravel(8000), role: 'fullstack' })).toEqual([]);
+  });
   it('comes from the .env file that wins in that framework', async () => {
     const env = {
       'web/.env.local': 'X_API_URL="http://localhost:1"',

@@ -30,6 +30,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'django-insecure-a[b)c'
 
+DEBUG = True
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -80,7 +82,10 @@ describe('Python imports', () => {
 describe('Django settings', () => {
   it('reads .env and the database address, once', () => {
     const env = content(readEnvFile(settings));
-    expect(env).toContain(`SECRET_KEY = env("DJANGO_SECRET_KEY", default='django-insecure-a[b)c')`);
+    expect(env).toContain(`SECRET_KEY = env("DJANGO_SECRET_KEY", default="") or 'django-insecure-a[b)c'`);
+    expect(env).toMatch(
+      /DEBUG = True\n\n#.*\nif not DEBUG and not env\("DJANGO_SECRET_KEY", default=""\):\n {4}raise /,
+    );
     expect(readEnvFile(env).status).toBe('already-applied');
     const db = content(setDatabase(env, 'env.db("DATABASE_URL")'));
     expect(db).toContain('DATABASES = {\n    "default": env.db("DATABASE_URL"),\n}\n');

@@ -113,6 +113,8 @@ For more than one frontend or backend, name each app: `joinends init shop --app 
 joinends generate resource orders total:number status:string note:text:optional
 ```
 
+The new routes have no login. Protect them before you put the app online.
+
 This writes the model, the validation, the code that reads and saves, and a test. Without fields you get the same files to fill in yourself. `generate model` takes fields too.
 
 - Types: `string` (up to 255 characters), `text`, `integer`, `number`, `boolean`, `date` and `datetime`. Fields are required unless you add `:optional`.
@@ -222,7 +224,7 @@ It warns you when an app uses a framework version joinends is not tested with, o
 
 ## What it does with your files
 
-- It adds keys to `.env.example` and never touches `.env`. Existing keys are kept and reported. The one exception is `init`, where a chosen database replaces the framework's default database keys; the change is printed.
+- It adds keys to `.env.example` and never touches `.env`. Existing keys are kept and reported. The one exception is `init`, where a chosen database replaces the framework's default database keys; the change is printed. `add` also makes sure git ignores `.env`.
 - It does not overwrite your files. Running the same command twice changes nothing.
 - If it cannot edit a file safely, it leaves the file alone and prints the step to do by hand.
 - `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. Installed packages and database changes are not undone.
