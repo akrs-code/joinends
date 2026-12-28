@@ -208,7 +208,7 @@ Ports and addresses drift apart as a project changes. `joinends verify` finds th
 
 - It compares the address each frontend calls, from its `.env` files or its code, with the port and path of the backend, and names the file to change.
 - It starts every app and shows the last messages of one that crashes, answers with an error or uses another port, and the keys its `.env` lacks.
-- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer.
+- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer, or block JSON the frontend sends. It only asks for permission to send, so nothing is saved.
 
 It stops the apps afterwards and ends with exit code 1 when it finds a problem, so you can use it in scripts, with `--json` if you like. It does not open a browser. Databases your apps need must be running. `--dry-run` only compares the addresses, and `--timeout <seconds>` changes how long an app may take to start (180).
 
