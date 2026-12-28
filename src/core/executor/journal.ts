@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readdir, rm, rmdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
-import { ensureDir, hash, hashPath, listFiles, pathType, readText, writeAtomic } from './files.js';
+import { join, relative, resolve, sep } from 'node:path';
+import { ensureDir, gitFolders, hash, hashPath, listFiles, pathType, readText, writeAtomic } from './files.js';
 
 interface Snapshot {
   scope: string;
@@ -10,6 +10,8 @@ interface Snapshot {
   before: Record<string, { hash: string; backup: string }>;
   /** Null while the change is still running, or if the process was killed. */
   after: Record<string, string> | null;
+  /** The .git folders it left behind, with a hash of everything in each. */
+  repositories?: Record<string, string>;
 }
 export type JournalEntry = { group: string } & (
   | { kind: 'mkdir'; path: string }
@@ -115,6 +117,8 @@ export class Journal {
         const after: Record<string, string> = {};
         for (const file of await listFiles(s.scope)) after[file] = (await hashPath(file)) ?? '';
         s.after = after;
+        s.repositories = {};
+        for (const git of await gitFolders(s.scope)) s.repositories[git] = await hashFolder(git);
       }
       await this.save();
     }
@@ -165,7 +169,11 @@ export class Journal {
   }
 
   private async undoSnapshot(s: Snapshot, report: UndoReport): Promise<void> {
-    const now = new Set(await listFiles(s.scope));
+    const kept = await usersRepositories(s);
+    report.leftAlone.push(...kept);
+    const now = new Set(
+      (await listFiles(s.scope)).filter((file) => !kept.some((git) => file.startsWith(`${git}${sep}`))),
+    );
     // After a hard kill we do not know what the command wrote. Everything new in scope counts as ours,
     // but the user may have edited some of it since, so a copy is kept.
     if (s.after === null) {
@@ -175,7 +183,7 @@ export class Journal {
     }
     const ours = async (file: string): Promise<boolean> =>
       s.after === null || ((await hashPath(file)) ?? undefined) === s.after[file];
-    let edited = false;
+    let edited = kept.length > 0;
 
     for (const file of now) {
       const old = s.before[file];
@@ -210,6 +218,28 @@ export class Journal {
     for (const child of await readdir(s.scope).catch(() => []))
       await rm(join(s.scope, child), { recursive: true, force: true });
   }
+}
+
+const hashFolder = async (path: string): Promise<string> =>
+  hash(JSON.stringify(await Promise.all((await listFiles(path)).sort().map(async (f) => [f, await hashPath(f)]))));
+
+/**
+ * New .git folders that hold work of the user. Each is kept whole or not at all, because
+ * history cannot be made again and half a repository is worth nothing.
+ */
+async function usersRepositories(s: Snapshot): Promise<string[]> {
+  if (s.was === 'filled') return [];
+  const found: string[] = [];
+  for (const git of await gitFolders(s.scope)) {
+    // After a hard kill we do not know who made it, but only the user commits.
+    const changed =
+      s.after === null
+        ? (await listFiles(join(git, 'refs', 'heads'))).length > 0 ||
+          (await pathType(join(git, 'packed-refs'))) === 'file'
+        : s.repositories?.[git] !== (await hashFolder(git));
+    if (changed) found.push(git);
+  }
+  return found;
 }
 
 /** Removes folders left empty by an undo. */

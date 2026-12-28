@@ -64,6 +64,15 @@ export async function listFiles(path: string): Promise<string[]> {
   return found;
 }
 
+/** Every .git folder in or at a path, which listFiles leaves out. */
+export async function gitFolders(path: string): Promise<string[]> {
+  if ((await pathType(path)) !== 'dir') return [];
+  if (basename(path) === '.git') return [path];
+  if (HEAVY.has(basename(path))) return [];
+  const folders = (await readdir(path, { withFileTypes: true })).filter((e) => e.isDirectory());
+  return (await Promise.all(folders.map((e) => gitFolders(join(path, e.name))))).flat();
+}
+
 export async function isEmptyOrMissing(path: string): Promise<boolean> {
   const type = await pathType(path);
   return type === 'missing' || (type === 'dir' && (await readdir(path)).length === 0);

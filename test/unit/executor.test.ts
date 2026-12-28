@@ -111,6 +111,62 @@ describe('executor and undo', () => {
     expect(await readFile(join(saved, 'app', 'mine'), 'utf8')).toBe('my file');
   });
 
+  describe('with a git repository in a folder it made', () => {
+    const git = (code = '') =>
+      `const fs=require('fs');fs.mkdirSync('app/.git/refs/heads',{recursive:true});fs.writeFileSync('app/.git/HEAD','ref');${code}`;
+    const init = async (code: string) => {
+      const journal = await Journal.start(root, 'init');
+      await executor().run([group('a', node(code, [join(root, 'app')]))], journal);
+      return journal;
+    };
+    const commit = async () => {
+      await mkdir(join(root, 'app', '.git', 'refs', 'heads'), { recursive: true });
+      await writeFile(join(root, 'app', '.git', 'HEAD'), 'ref');
+      await writeFile(join(root, 'app', '.git', 'refs', 'heads', 'main'), 'commit');
+    };
+    const kept = async () => (await readdir(join(root, 'app', '.git')).catch(() => [])).sort();
+
+    it('keeps one that the user made', async () => {
+      const journal = await init(`const fs=require('fs');fs.mkdirSync('app');fs.writeFileSync('app/a','1')`);
+      await commit();
+      const report = await journal.undo();
+      expect(await kept()).toEqual(['HEAD', 'refs']);
+      expect(await readdir(join(root, 'app'))).toEqual(['.git']);
+      expect(report.leftAlone).toEqual([join(root, 'app', '.git')]);
+    });
+    it('keeps all of one that the command made and the user committed to', async () => {
+      const journal = await init(git());
+      await commit();
+      await journal.undo();
+      expect(await kept()).toEqual(['HEAD', 'refs']);
+    });
+    it('keeps all of one that the command made as a step of its own', async () => {
+      const journal = await Journal.start(root, 'init');
+      await executor().run([group('a', node(git(), [join(root, 'app', '.git')]))], journal);
+      await commit();
+      await journal.undo();
+      expect(await kept()).toEqual(['HEAD', 'refs']);
+    });
+    it('removes one that the command made and nobody changed', async () => {
+      const journal = await init(git());
+      const report = await journal.undo();
+      expect(await readdir(base)).toEqual(['state']);
+      expect(report.leftAlone).toEqual([]);
+    });
+    it('keeps only one with commits when the command was killed', async () => {
+      for (const committed of [true, false]) {
+        await rm(root, { recursive: true, force: true });
+        const journal = await Journal.start(root, 'init');
+        void journal.track('a', [join(root, 'app')], () => new Promise(() => undefined));
+        await vi.waitFor(async () => expect((await Journal.open(root))?.data.entries).toHaveLength(1));
+        await commit();
+        if (!committed) await rm(join(root, 'app', '.git', 'refs', 'heads', 'main'));
+        await (await Journal.open(root))?.undo();
+        expect(await kept()).toEqual(committed ? ['HEAD', 'refs'] : []);
+      }
+    });
+  });
+
   it('undoes only the failed group, then finishes without repeating completed ones', async () => {
     const journal = await Journal.start(root, 'test');
     const first = group('first', node(`require('fs').appendFileSync('count','x')`, [join(root, 'count')]));
