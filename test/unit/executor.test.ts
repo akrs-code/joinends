@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Operation, OperationGroup } from '../../src/core/contracts/operations.js';
 import { Executor } from '../../src/core/executor/executor.js';
 import { listFiles, toPosix } from '../../src/core/executor/files.js';
@@ -89,6 +89,26 @@ describe('executor and undo', () => {
     const report = await journal.undo();
     expect(await tree()).toEqual(['app/a', 'app/new']);
     expect(report.leftAlone).toHaveLength(2);
+  });
+
+  it('saves copies first when the command was killed, because edits may be among the changes', async () => {
+    await mkdir(join(root, 'app'), { recursive: true });
+    await writeFile(join(root, 'app', 'a'), 'old');
+    const journal = await Journal.start(root, 'test');
+    // Never ends, like a command that was killed: the journal does not know what it wrote.
+    void journal.track('a', [join(root, 'app')], () => new Promise(() => undefined));
+    await vi.waitFor(async () => expect((await Journal.open(root))?.data.entries).toHaveLength(1));
+    await writeFile(join(root, 'app', 'a'), 'my edit');
+    await writeFile(join(root, 'app', 'mine'), 'my file');
+
+    const reopened = await Journal.open(root);
+    const report = await reopened?.undo();
+    await reopened?.discard();
+    expect(await tree()).toEqual(['app/a']);
+    expect(await file('app/a')).toBe('old');
+    const saved = report?.savedCopies ?? '';
+    expect(await readFile(join(saved, 'app', 'a'), 'utf8')).toBe('my edit');
+    expect(await readFile(join(saved, 'app', 'mine'), 'utf8')).toBe('my file');
   });
 
   it('undoes only the failed group, then finishes without repeating completed ones', async () => {

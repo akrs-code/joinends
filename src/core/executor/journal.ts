@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readdir, rm, rmdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { ensureDir, hash, hashPath, listFiles, pathType, readText, writeAtomic } from './files.js';
 
 interface Snapshot {
@@ -34,6 +34,8 @@ export interface UndoReport {
   removed: number;
   /** Files changed after the run; left as they are. */
   leftAlone: string[];
+  /** Folder with copies of what was undone, when a killed command makes it unclear who changed it. */
+  savedCopies?: string;
 }
 
 /**
@@ -154,9 +156,23 @@ export class Journal {
     return report;
   }
 
+  /** Beside the journal and not in it, because the journal is removed after an undo. */
+  private async saveCopy(file: string, report: UndoReport): Promise<void> {
+    report.savedCopies ??= `${this.dir}-saved-${new Date().toISOString().replace(/\D/g, '')}`;
+    const copy = join(report.savedCopies, relative(this.data.root, file));
+    await mkdir(join(copy, '..'), { recursive: true, mode: 0o700 });
+    await copyFile(file, copy);
+  }
+
   private async undoSnapshot(s: Snapshot, report: UndoReport): Promise<void> {
     const now = new Set(await listFiles(s.scope));
-    // After a hard kill we do not know what the command wrote, so everything new in scope counts as ours.
+    // After a hard kill we do not know what the command wrote. Everything new in scope counts as ours,
+    // but the user may have edited some of it since, so a copy is kept.
+    if (s.after === null) {
+      for (const file of now)
+        if ((await pathType(file)) === 'file' && (await hashPath(file)) !== s.before[file]?.hash)
+          await this.saveCopy(file, report);
+    }
     const ours = async (file: string): Promise<boolean> =>
       s.after === null || ((await hashPath(file)) ?? undefined) === s.after[file];
     let edited = false;
