@@ -154,6 +154,7 @@ describe('executor and undo', () => {
   it('never runs a program from the project instead of the real one', { timeout: 30_000 }, async () => {
     await mkdir(root);
     for (const name of ['npm.cmd', 'npm.bat', 'node.cmd']) await writeFile(join(root, name), '@echo fake\r\n');
+    delete process.env['NoDefaultCurrentDirectoryInExePath']; // some terminals set it
     const result = await runProcess('npm', ['--version'], { cwd: root });
     expect(result.output.trim()).toMatch(/^\d+\.\d+\.\d+/);
   });
