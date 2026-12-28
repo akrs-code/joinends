@@ -4,7 +4,7 @@ import type { Operation, OperationGroup, RunOperation } from '../contracts/opera
 import { mergeEnv } from '../env/merge.js';
 import { AbortedError, UserError } from '../errors.js';
 import { normalizeText, restoreText } from '../text.js';
-import { pathType, readText, toPosix, writeAtomic } from './files.js';
+import { isInside, pathType, readText, realPlace, toPosix, writeAtomic } from './files.js';
 import type { Journal } from './journal.js';
 import { runProcess } from './process.js';
 
@@ -48,8 +48,10 @@ export class Executor {
       const operations = await group.plan();
       const visible = operations.some((o) => o.kind !== 'note');
       if (visible) this.opts.reporter.group(group.title);
-      for (const operation of operations) {
+      for (const planned of operations) {
         this.throwIfAborted();
+        const operation = await this.followLinks(planned);
+        if (operation === null) continue;
         if (this.opts.dryRun || !journal) await this.preview(operation);
         else await this.execute(operation, group.id, journal);
       }
@@ -59,6 +61,33 @@ export class Executor {
 
   private throwIfAborted(): void {
     if (this.opts.signal?.aborted) throw new AbortedError();
+  }
+
+  /**
+   * Points an operation at the real file behind a link, so the link itself stays. A project from
+   * someone else may hold links that lead out of it, and nothing is changed there.
+   */
+  private async followLinks(op: Operation): Promise<Operation | null> {
+    if (op.kind === 'note') return op;
+    const path = op.kind === 'run' ? op.cwd : op.path;
+    // Links and removals are about the name itself, so only the folder it is in counts.
+    const follows = op.kind !== 'link' && op.kind !== 'remove';
+    if (!isInside(this.opts.root, path)) return op;
+    // What is there already is kept, wherever it leads.
+    if ((op.kind === 'link' || (op.kind === 'write' && op.ifExists === 'skip')) && (await pathType(path)) !== 'missing')
+      return op;
+    const real = await realPlace(follows ? path : dirname(path));
+    if (!isInside(await realPlace(this.opts.root), real)) {
+      const reason = 'it is behind a link to a place outside the project';
+      if (op.kind !== 'patch' && op.kind !== 'env')
+        throw new UserError(`${this.show(path)} was not changed: ${reason}.`);
+      const step = op.kind === 'env' ? `add ${op.entries.map((e) => e.key).join(', ')}` : op.label;
+      this.manual(this.show(path), step, reason, step);
+      return null;
+    }
+    return (op.kind === 'patch' || op.kind === 'env' || op.kind === 'write') && (await pathType(path)) === 'link'
+      ? { ...op, path: real }
+      : op;
   }
 
   private skipInstall(op: RunOperation): boolean {

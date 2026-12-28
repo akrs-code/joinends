@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import type { Operation, OperationGroup } from '../../src/core/contracts/operati
 import { Executor } from '../../src/core/executor/executor.js';
 import { listFiles, toPosix } from '../../src/core/executor/files.js';
 import { Journal } from '../../src/core/executor/journal.js';
-import { findOnPath } from '../../src/core/executor/process.js';
+import { findOnPath, runProcess } from '../../src/core/executor/process.js';
 
 let base: string;
 let root: string;
@@ -132,12 +132,30 @@ describe('executor and undo', () => {
     await writeFile(join(root, 'tool.cmd'), '');
     await mkdir(join(root, 'folder'));
     const look = (bin: string) => findOnPath(bin, `${join(base, 'nowhere')}${delimiter}${root}`, '.EXE;.CMD');
+    const tool = join(root, 'tool.cmd');
     expect([await look('tool'), await look('tool.cmd'), await look('folder'), await look('other')]).toEqual([
-      true,
-      true,
-      false,
-      false,
+      tool,
+      tool,
+      null,
+      null,
     ]);
+  });
+
+  it('skips scripts Windows cannot start, and folders that depend on where you are', async () => {
+    await mkdir(root);
+    await writeFile(join(root, 'npm'), '#!/bin/sh');
+    expect(await findOnPath('npm', root, '.EXE;.CMD')).toBe(null);
+    await writeFile(join(root, 'npm.cmd'), '');
+    expect(await findOnPath('npm', root, '.EXE;.CMD')).toBe(join(root, 'npm.cmd'));
+    expect(await findOnPath('package', `.${delimiter}src`, '.JSON')).toBe(null);
+  });
+
+  // Windows looks in the current folder first, unless told not to.
+  it('never runs a program from the project instead of the real one', { timeout: 30_000 }, async () => {
+    await mkdir(root);
+    for (const name of ['npm.cmd', 'npm.bat', 'node.cmd']) await writeFile(join(root, name), '@echo fake\r\n');
+    const result = await runProcess('npm', ['--version'], { cwd: root });
+    expect(result.output.trim()).toMatch(/^\d+\.\d+\.\d+/);
   });
 
   it('writes nothing in a dry run', async () => {
@@ -171,5 +189,80 @@ describe('executor and undo', () => {
       journal,
     );
     expect(await file('f')).toBe('a\r\nb\r\nc\r\n');
+  });
+});
+
+// Making links needs extra rights on Windows.
+describe.skipIf(process.platform === 'win32')('links', () => {
+  const add = (path: string): Operation => ({
+    kind: 'patch',
+    path,
+    label: 'add a line',
+    apply: (c) => ({ status: 'changed', content: `${c}added\n` }),
+  });
+  const run = async (...operations: Operation[]) => {
+    const journal = await Journal.start(root, 'test');
+    const one = executor();
+    await one.run([group('a', ...operations)], journal);
+    return { journal, notes: one.notes };
+  };
+  beforeEach(async () => {
+    await mkdir(root);
+    await mkdir(join(base, 'outside'));
+    await writeFile(join(base, 'outside', 'secret'), 'secret\n');
+  });
+  const secret = () => readFile(join(base, 'outside', 'secret'), 'utf8');
+
+  it('changes the file a link points to, keeps the link, and undoes it', async () => {
+    await writeFile(join(root, 'CLAUDE.md'), 'mine\n');
+    await symlink('CLAUDE.md', join(root, 'AGENTS.md'));
+    const { journal } = await run(add(join(root, 'AGENTS.md')));
+    expect(await file('CLAUDE.md')).toBe('mine\nadded\n');
+    expect((await lstat(join(root, 'AGENTS.md'))).isSymbolicLink()).toBe(true);
+    await journal.undo();
+    expect(await file('CLAUDE.md')).toBe('mine\n');
+    expect((await lstat(join(root, 'AGENTS.md'))).isSymbolicLink()).toBe(true);
+  });
+  it('leaves a file outside the project alone and says so', async () => {
+    await symlink(join(base, 'outside', 'secret'), join(root, 'a'));
+    const { notes } = await run(add(join(root, 'a')));
+    expect(await secret()).toBe('secret\n');
+    expect(notes).toMatchObject([{ level: 'todo', text: expect.stringContaining('a: add a line') }]);
+  });
+  it('keeps an existing link to elsewhere when a file is optional', async () => {
+    await symlink(join(base, 'outside', 'secret'), join(root, 'a'));
+    await run({ kind: 'write', path: join(root, 'a'), content: 'x', ifExists: 'skip' });
+    expect(await secret()).toBe('secret\n');
+  });
+  it.each<[string, (path: string) => Operation]>([
+    ['writes', (path) => ({ kind: 'write', path, content: 'x', ifExists: 'replace' })],
+    ['removes', (path) => ({ kind: 'remove', path, reason: 'x' })],
+    ['links', (path) => ({ kind: 'link', path: `${path}2`, target: root })],
+    ['runs', () => ({ ...node('', []), cwd: join(root, 'app') }) as Operation],
+  ])('%s nothing through a linked folder', async (_name, operation) => {
+    await symlink(join(base, 'outside'), join(root, 'app'));
+    await expect(run(operation(join(root, 'app', 'secret')))).rejects.toThrow('outside the project');
+    expect(await secret()).toBe('secret\n');
+    expect(await readdir(join(base, 'outside'))).toEqual(['secret']);
+  });
+  it('does not write through a planted temporary file, and keeps the rights of a file', async () => {
+    await writeFile(join(root, 'a'), 'a\n');
+    await chmod(join(root, 'a'), 0o600);
+    await symlink(join(base, 'outside', 'secret'), join(root, 'a.joinends-tmp'));
+    await run(add(join(root, 'a')));
+    expect(await secret()).toBe('secret\n');
+    expect((await stat(join(root, 'a'))).mode & 0o777).toBe(0o600);
+    expect((await readdir(root)).sort()).toEqual(['a', 'a.joinends-tmp']);
+  });
+  it('works in a project folder that is itself reached through a link', async () => {
+    await symlink(root, join(base, 'short'));
+    const target = join(base, 'short', 'new', 'file');
+    const journal = await Journal.start(join(base, 'short'), 'test');
+    const reporter = { group: () => {}, start: () => {}, step: () => {} };
+    await new Executor({ root: join(base, 'short'), dryRun: false, install: true, reporter }).run(
+      [group('a', { kind: 'write', path: target, content: 'x', ifExists: 'fail' })],
+      journal,
+    );
+    expect(await file('new/file')).toBe('x');
   });
 });

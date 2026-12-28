@@ -1,7 +1,19 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { lstat, mkdir, readdir, readFile, readlink, rename, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, sep } from 'node:path';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  readlink,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** Never read or backed up: large, and rebuilt by the package manager or build. */
 const HEAVY = new Set([
@@ -78,9 +90,37 @@ export async function ensureDir(path: string): Promise<string[]> {
 }
 
 export async function writeAtomic(path: string, data: string | Uint8Array): Promise<void> {
-  const temp = `${path}.joinends-tmp`;
-  await writeFile(temp, data);
-  await rename(temp, path);
+  const mode = await stat(path).then(
+    (s) => s.mode & 0o777,
+    () => null,
+  );
+  // A name nobody can guess, and "wx" refuses one that exists, so this never writes through a planted link.
+  const temp = `${path}.${randomBytes(6).toString('hex')}.joinends-tmp`;
+  try {
+    await writeFile(temp, data, { flag: 'wx' });
+    if (mode !== null) await chmod(temp, mode);
+    await rename(temp, path);
+  } catch (e) {
+    await rm(temp, { force: true });
+    throw e;
+  }
+}
+
+/** Where a path really is after following links, also when the file or its folders do not exist yet. */
+export async function realPlace(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (e) {
+    if (!isMissing(e) || dirname(path) === path) throw e;
+    return (await pathType(path)) === 'link'
+      ? realPlace(resolve(await realPlace(dirname(path)), await readlink(path)))
+      : join(await realPlace(dirname(path)), basename(path));
+  }
+}
+
+export function isInside(folder: string, path: string): boolean {
+  const way = relative(folder, path);
+  return way !== '..' && !way.startsWith(`..${sep}`) && !isAbsolute(way);
 }
 
 export const toPosix = (path: string): string => path.split(sep).join('/');
