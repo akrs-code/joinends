@@ -586,7 +586,7 @@ export async function resume(ui: Ui): Promise<void> {
     const left = groups.filter((g) => !journal.data.completedGroups.includes(g.id));
     return runPlan(ui, { root, command: journal.data.command, groups: left, install: request.install });
   }
-  await undoUnfinished({ groups }, journal);
+  await undoUnfinished(ui, { groups }, journal);
   await runPlan(ui, {
     root,
     command: journal.data.command,

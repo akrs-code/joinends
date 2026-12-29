@@ -79,7 +79,10 @@ export async function generate(
 
   await runPlan(ui, {
     root,
-    command: ['generate', kind.data, name, ...given].join(' '),
+    command: [
+      ...['generate', kind.data, name, ...given, '--app', app.id],
+      ...(opts.feature ? ['--feature', opts.feature] : []),
+    ].join(' '),
     groups: chain.map((strategy) => ({
       id: strategy.id,
       title:
@@ -156,7 +159,7 @@ export async function add(
   const ctx = planContext(root, manifest);
   await runPlan(ui, {
     root,
-    command: `add ${id}`,
+    command: `add ${id} --app ${app.id}`,
     install: opts.install,
     groups: [
       {

@@ -30,6 +30,14 @@ export function printUndo(ui: Ui, report: UndoReport): void {
     ui.line('These files changed after the run, so they were left alone:');
     for (const f of report.leftAlone) ui.line(`  ${f}`);
   }
+  printSaved(ui, report);
+}
+
+function printSaved(ui: Ui, report: UndoReport): void {
+  if (report.savedCopies)
+    ui.line(
+      `The command was stopped suddenly, so your own edits may be among the undone changes. Copies are in ${report.savedCopies}`,
+    );
 }
 
 export async function runPlan(ui: Ui, plan: RunPlan): Promise<void> {
@@ -76,6 +84,11 @@ async function startJournal(plan: RunPlan): Promise<Journal> {
       'Run "joinends resume" to continue it, or "joinends rollback" to undo it.',
     );
   }
+  // Trying a failed command again must not throw away what the project looked like before the first try.
+  if (old && old.data.status !== 'done' && old.data.command === plan.command && old.data.entries.length > 0) {
+    old.data.completedGroups = [];
+    return old;
+  }
   return Journal.start(plan.root, plan.command, plan.request);
 }
 
@@ -108,7 +121,7 @@ async function recover(ui: Ui, plan: RunPlan, journal: Journal, error: unknown):
     return false;
   }
   if (choice === 'retry') {
-    await undoUnfinished(plan, journal);
+    await undoUnfinished(ui, plan, journal);
     return true;
   }
   ui.line(
@@ -120,8 +133,8 @@ async function recover(ui: Ui, plan: RunPlan, journal: Journal, error: unknown):
   return false;
 }
 
-export async function undoUnfinished(plan: Pick<RunPlan, 'groups'>, journal: Journal): Promise<void> {
+export async function undoUnfinished(ui: Ui, plan: Pick<RunPlan, 'groups'>, journal: Journal): Promise<void> {
   for (const group of [...plan.groups].reverse()) {
-    if (!journal.data.completedGroups.includes(group.id)) await journal.undo(group.id);
+    if (!journal.data.completedGroups.includes(group.id)) printSaved(ui, await journal.undo(group.id));
   }
 }
