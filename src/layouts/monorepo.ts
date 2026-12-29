@@ -115,6 +115,16 @@ export function workspaceInstall(ctx: PlanContext): Operation[] {
   ];
 }
 
+/** A folder in a Makefile. Double quotes, because both sh and the Windows command line know them. */
+function makeFolder(path: string): string {
+  const safe = path.startsWith('-') ? `./${path}` : path; // not an option of cd
+  const quoted = /^[\w./@-]+$/.test(safe) ? safe : `"${safe.replace(/["`$]/g, '\\$&')}"`;
+  return quoted.replaceAll('$', '$$$$'); // make reads a single $ itself
+}
+
+/** A folder in a justfile. Single quotes take everything as it is, except a single quote. */
+const justFolder = (path: string): string => (path.includes("'") ? JSON.stringify(path) : `'${path}'`);
+
 /** A justfile or Makefile for repos that mix languages, which Turborepo cannot run. */
 export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Operation[]> {
   const { layout, apps } = ctx.manifest;
@@ -135,7 +145,7 @@ export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Op
 
   function justfile(): string {
     const recipe = (name: string, path: string, command: string): string =>
-      `[working-directory: '${path}']\n${name}:\n    ${command}\n`;
+      `[working-directory: ${justFolder(path)}]\n${name}:\n    ${command}\n`;
     return [
       'set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]\n',
       `# Start every app\n[parallel]\ndev: ${ids.map((i) => `dev-${i}`).join(' ')}\n`,
@@ -158,10 +168,10 @@ export async function taskFile(ctx: PlanContext, registry: Registry): Promise<Op
     return [
       `.PHONY: ${names.join(' ')}\n`,
       `# Start every app\ndev:\n\t$(MAKE) -j${ids.length} ${ids.map((i) => `dev-${i}`).join(' ')}\n`,
-      ...tasks.map((t) => `dev-${t.app.id}:\n\tcd ${t.app.path} && ${t.dev}\n`),
+      ...tasks.map((t) => `dev-${t.app.id}:\n\tcd ${makeFolder(t.app.path)} && ${t.dev}\n`),
       `# Install the packages of every app\ninstall: ${[...(js ? ['install-js'] : []), ...installs.map((i) => `install-${i.id}`)].join(' ')}\n`,
       ...(js ? [`install-js:\n\t${js}\n`] : []),
-      ...installs.map((i) => `install-${i.id}:\n\tcd ${i.path} && ${i.command}\n`),
+      ...installs.map((i) => `install-${i.id}:\n\tcd ${makeFolder(i.path)} && ${i.command}\n`),
       ...(layout.compose ? ['# Start the database\ndb:\n\tdocker compose up -d --wait\n'] : []),
     ].join('\n');
   }

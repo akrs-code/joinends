@@ -88,6 +88,19 @@ describe('monorepo files', () => {
       await expect(patched(operations[0], mine)).rejects.toThrow('already-applied');
     },
   );
+  it.each([
+    ['make', 'apps/web', 'cd apps/web && '],
+    ['make', 'my app; echo $HOME "x"', 'cd "my app; echo \\$$HOME \\"x\\"" && '],
+    ['make', '-app', 'cd ./-app && '],
+    ['just', 'apps/web', "[working-directory: 'apps/web']"],
+    ['just', "Khaliq's $app; x", `[working-directory: "Khaliq's $app; x"]`],
+  ])('writes a folder for %s so that it is only ever a folder: %s', async (orchestrator, path, expected) => {
+    const [operation] = await taskFile(
+      planContext(root, project({ orchestrator }, { ...web, path }, python)),
+      registry,
+    );
+    expect(await patched(operation)).toContain(expected);
+  });
   it('starts only the databases in use, open to this computer only', async () => {
     const ctx = planContext(root, project({ orchestrator: 'none', compose: true }, web, python));
     const once = await patched(composeOperation(ctx)[0]);

@@ -11,7 +11,7 @@ const appBase = {
   framework: Slug, // open string: the adapter registry decides what is valid
   role: z.enum(['web', 'api', 'mobile', 'fullstack']),
   structure: z.enum(['default', 'modular']).default('default'),
-  modulesDir: z.string().optional(),
+  modulesDir: RepoPath.optional(),
   port: z.number().int().min(1).max(65535).optional(),
   recipes: z
     .record(

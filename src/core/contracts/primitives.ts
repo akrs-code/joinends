@@ -9,6 +9,7 @@ export const RepoPath = z
   .string()
   .refine(
     (p) =>
-      p === '.' || (!/^([a-zA-Z]:|\/)|\\/.test(p) && !p.split('/').some((s) => s === '..' || s === '.' || s === '')),
+      p === '.' ||
+      (!/^([a-zA-Z]:|\/)|\\|\p{Cc}/u.test(p) && !p.split('/').some((s) => s === '..' || s === '.' || s === '')),
     'must be a relative POSIX path inside the repo',
   );
