@@ -16,6 +16,7 @@ import { connectGroups } from '../../layouts/connect.js';
 import { dockerLogin } from '../../layouts/docker.js';
 import { composeOperation, taskFile } from '../../layouts/monorepo.js';
 import { agentsOperation } from '../../layouts/root-files.js';
+import { ignoreEnv } from '../../recipes/ignore-env.js';
 import { planRecipe } from '../../recipes/plan.js';
 import { bundledSkills, loadSkill, parseSource } from '../../skills/load.js';
 import { planNativeSkill, planSkillAdd, planSkillUpdate } from '../../skills/plan.js';
@@ -87,10 +88,19 @@ export async function generate(
       id: strategy.id,
       title:
         strategy === chain[0] ? `Generate ${kind.data} "${name}" in ${app.id} (${adapter.displayName})` : 'Register it',
-      plan: async () => withKeptNote(await strategy.plan(parsed.data, ctx), ctx, fields.length > 0),
+      plan: async () => [
+        ...(await withKeptNote(await strategy.plan(parsed.data, ctx), ctx, fields.length > 0)),
+        ...(kind.data === 'resource' ? [OPEN_ROUTES] : []),
+      ],
     })),
   });
 }
+
+const OPEN_ROUTES: Operation = {
+  kind: 'note',
+  level: 'warn',
+  text: 'The new routes have no login: anyone who can reach them can read, add, change and delete. Protect them before you put this online.',
+};
 
 /** With fields, a kept file is worth a warning: it does not have them. */
 async function withKeptNote(operations: Operation[], ctx: AppContext, fields: boolean): Promise<Operation[]> {
@@ -167,6 +177,7 @@ export async function add(
         title: `Add ${recipe.title} to ${app.id} (${adapter.displayName})`,
         plan: async (): Promise<Operation[]> => [
           ...(await planRecipe(recipe, impl, adapter, appContext(ctx, app), { replaceEnv })),
+          ...(impl.env.length > 0 ? await ignoreEnv(appContext(ctx, app)) : []),
           ...(recipe.kind === 'database' && (await ctx.read(join(root, 'AGENTS.md')))?.includes('joinends:start')
             ? [agentsOperation(ctx, registry, { addIfMissing: false })]
             : []),

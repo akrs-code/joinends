@@ -42,10 +42,19 @@ export function readEnvFile(source: string): PatchResult {
     () =>
       `${base[0]}\n\n# Values in .env become environment variables. Real environment variables win.\nenv = environ.Env()\nenviron.Env.read_env(BASE_DIR / ".env")`,
   );
-  const withKey = loaded.replace(
-    /^SECRET_KEY = (["'].*["'])$/m,
-    (_all, key: string) => `SECRET_KEY = env("DJANGO_SECRET_KEY", default=${key})`,
-  );
+  const withKey = loaded
+    .replace(
+      /^SECRET_KEY = (["'].*["'])$/m,
+      (_all, key: string) => `SECRET_KEY = env("DJANGO_SECRET_KEY", default="") or ${key}`,
+    )
+    .replace(
+      /^DEBUG = True$/m,
+      `DEBUG = True
+
+# The key written above is in git, so it is only good enough for development.
+if not DEBUG and not env("DJANGO_SECRET_KEY", default=""):
+    raise RuntimeError("Set DJANGO_SECRET_KEY to a long random value.")`,
+    );
   return { status: 'changed', content: addImport(withKey, 'environ') };
 }
 
@@ -183,7 +192,11 @@ export const django: FrameworkAdapter = {
         heading: 'Django',
         replaceExisting: false,
         entries: [
-          { key: 'DJANGO_SECRET_KEY', placeholder: 'change-me', comment: 'Use a long random value in production' },
+          {
+            key: 'DJANGO_SECRET_KEY',
+            placeholder: '',
+            comment: 'Can stay empty during development. Needs a long random value in production',
+          },
         ],
       },
     ];

@@ -62,6 +62,19 @@ describe('the address a frontend calls', () => {
       { status: 'wrong', problem: expect.stringContaining('api is at http://localhost:8000/api') },
     ]);
   });
+  it('is checked against a backend that also has pages of its own', async () => {
+    const full = (port: number) => ({ ...laravel(port), role: 'fullstack' });
+    await put(vite('http://localhost:8000'));
+    // It may answer on any path, not only the one for new API routes.
+    expect(await links(react, full(8000))).toMatchObject([{ status: 'ok', api: { id: 'api' } }]);
+    expect(await links(react, full(8001))).toMatchObject([
+      { status: 'wrong', problem: expect.stringContaining('api is at http://localhost:8001') },
+    ]);
+  });
+  it('is no problem when a frontend and an app with its own pages have nothing to do with each other', async () => {
+    await put({ 'web/package.json': '{}' });
+    expect(await links(react, { ...laravel(8000), role: 'fullstack' })).toEqual([]);
+  });
   it('comes from the .env file that wins in that framework', async () => {
     const env = {
       'web/.env.local': 'X_API_URL="http://localhost:1"',
@@ -136,7 +149,10 @@ describe('the call', () => {
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
   const client = app('web', 'react', 'web', 5173) as unknown as App;
-  const allow = { 'access-control-allow-origin': 'http://localhost:5173' };
+  const allow = {
+    'access-control-allow-origin': 'http://localhost:5173',
+    'access-control-allow-headers': 'Accept, Content-Type',
+  };
 
   it('passes only when a browser would show the answer', async () => {
     const good = await serve((_q, r) => void r.writeHead(200, allow).end('{"status": "ok"}'));
@@ -156,6 +172,49 @@ describe('the call', () => {
     const none = await serve((_q, r) => void r.writeHead(404).end());
     expect(await checkCall(client, none)).toMatchObject({ ok: false });
   });
+  it('fails when a browser could read but not send JSON', async () => {
+    const asked: unknown[] = [];
+    /** Answers GET well, and OPTIONS as given. */
+    const answering = (status: number, headers: Record<string, string>) =>
+      serve((q, r) => {
+        if (q.method === 'GET') return void r.writeHead(200, allow).end('{"status":"ok"}');
+        asked.push([
+          q.method,
+          q.headers.origin,
+          q.headers['access-control-request-method'],
+          q.headers['access-control-request-headers'],
+        ]);
+        r.writeHead(status, headers).end();
+      });
+    const only = { 'access-control-allow-origin': 'http://localhost:5173' };
+    const cases: [number, Record<string, string>, string | null][] = [
+      [204, allow, null],
+      [200, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, null],
+      [204, only, 'Content-Type'],
+      [204, { ...only, 'access-control-allow-headers': 'X-Content-Type' }, 'Content-Type'],
+      [204, { 'access-control-allow-headers': 'content-type' }, 'does not accept http://localhost:5173'],
+      [401, allow, '401'],
+      [307, { ...allow, location: '/login' }, '307'],
+    ];
+    for (const [status, headers, problem] of cases)
+      expect(await checkCall(client, await answering(status, headers))).toMatchObject(
+        problem === null ? { ok: true } : { ok: false, text: expect.stringContaining(problem) },
+      );
+    // It never sends a real POST.
+    expect(asked).toEqual(cases.map(() => ['OPTIONS', 'http://localhost:5173', 'POST', 'content-type']));
+  });
+  it('asks nothing about calls to the frontend itself', async () => {
+    const methods: unknown[] = [];
+    const url = await serve((q, r) => {
+      methods.push(q.method);
+      r.end('{"status":"ok"}');
+    });
+    const port = Number(new URL(url).port);
+    // The page and the call share one address, as with a development server that passes calls on.
+    const own = { ...client, port } as App;
+    expect(await checkCall(own, `http://localhost:${port}`)).toMatchObject({ ok: true });
+    expect(methods).toEqual(['GET']);
+  });
   it('fails when nothing answers', async () => {
     const url = await serve(() => undefined);
     await new Promise((done) => servers.pop()?.close(done));
@@ -174,7 +233,7 @@ describe('verify', { timeout: 60_000 }, () => {
   const dev = (code: string) => ({ 'package.json': '{"scripts":{"dev":"node server.cjs"}}', 'server.cjs': code });
   const inside = (folder: string, files: Record<string, string>) =>
     Object.fromEntries(Object.entries(files).map(([k, v]) => [`${folder}/${k}`, v]));
-  const backend = `require('http').createServer((q, r) => r.writeHead(200, { 'access-control-allow-origin': process.env.WEB }).end('{"status":"ok"}')).listen(process.env.PORT)`;
+  const backend = `require('http').createServer((q, r) => r.writeHead(200, { 'access-control-allow-origin': process.env.WEB, 'access-control-allow-headers': 'content-type' }).end('{"status":"ok"}')).listen(process.env.PORT)`;
 
   /** Two small programs that stand in for the apps. */
   const project = async (code: { web?: string; api?: string; origin?: string }) => {

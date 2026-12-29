@@ -103,7 +103,32 @@ async function checkStart(server: RunningApp, lines: string[], seconds: number, 
     : { ok: true, text: `${app.id} runs on ${origin(app)}` };
 }
 
-/** Makes the call the browser would make from the frontend's page, and reads the answer as a browser would. */
+/** Why a browser would not send JSON after this answer to its OPTIONS request, or null when it would. */
+function jsonBlocked(preflight: Response, from: string): { reason: string; fix: string } | null {
+  if (!preflight.ok)
+    return {
+      reason: `the backend answers the OPTIONS request that comes first with ${preflight.status}`,
+      fix: 'Let the CORS setup of the backend answer OPTIONS requests, before anything that asks for a login.',
+    };
+  if (!acceptsOrigin(preflight, from))
+    return {
+      reason: `the answer to the OPTIONS request that comes first does not accept ${from}`,
+      fix: 'Let the CORS setup of the backend answer OPTIONS requests too.',
+    };
+  // POST itself never needs permission, so only the header counts.
+  const headers = (preflight.headers.get('access-control-allow-headers') ?? '').split(',');
+  return headers.some((h) => ['*', 'content-type'].includes(h.trim().toLowerCase()))
+    ? null
+    : {
+        reason: 'the backend does not accept the Content-Type header',
+        fix: 'Add Content-Type to the allowed headers in the CORS setup of the backend.',
+      };
+}
+
+const acceptsOrigin = (r: Response, from: string): boolean =>
+  ['*', from].includes(r.headers.get('access-control-allow-origin') ?? '');
+
+/** Makes the calls the browser would make from the frontend's page, and reads the answers as a browser would. */
 export async function checkCall(client: App, url: string): Promise<Outcome> {
   const from = origin(client);
   const target = `${url}${PAGE}`;
@@ -114,31 +139,47 @@ export async function checkCall(client: App, url: string): Promise<Outcome> {
       headers: { Accept: 'application/json', Origin: from, ...init.headers },
       signal: AbortSignal.timeout(30_000),
     });
-  const accepts = (r: Response): boolean =>
-    sameOrigin || ['*', from].includes(r.headers.get('access-control-allow-origin') ?? '');
   try {
     const answer = await request();
     const body = await answer.text();
-    if (answer.status === 404) {
-      const text = `${client.id} reaches ${url}`;
-      const detail = `${PAGE} is not there, so only the connection itself was checked`;
-      // Not every framework adds the CORS headers to a 404, but they all answer a browser's question about them.
-      const allowed =
-        accepts(answer) ||
-        accepts(await request({ method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'GET' } }));
-      if (allowed) return { ok: true, text, detail };
-    } else if (!answer.ok) {
+    const missing = answer.status === 404;
+    if (!answer.ok && !missing)
       return { ok: false, text: `${client.id} calls ${target}, which answers with error ${answer.status}` };
-    } else if (accepts(answer)) {
-      return /"status"\s*:\s*"ok"/.test(body)
-        ? { ok: true, text: `${client.id} reaches ${url}` }
-        : { ok: false, text: `${client.id} calls ${target}, but the answer does not come from the backend` };
-    }
-    return {
-      ok: false,
-      text: `A browser would block ${client.id}: the backend at ${url} does not accept calls from ${from}`,
-      detail: `Run "joinends connect". If CORS_ORIGINS is set in the backend's .env, add ${from} there too.`,
+
+    const good: Outcome = {
+      ok: true,
+      text: `${client.id} reaches ${url}`,
+      ...(missing ? { detail: `${PAGE} is not there, so only the connection itself was checked` } : {}),
     };
+    // A browser asks nothing about calls to the page's own address.
+    if (sameOrigin && missing) return good;
+    // What a browser asks before it sends JSON. Only the question is sent, so nothing is saved.
+    const preflight = sameOrigin
+      ? null
+      : await request({
+          method: 'OPTIONS',
+          redirect: 'manual', // a browser does not follow one here
+          headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
+        });
+    await preflight?.body?.cancel();
+
+    // Not every framework adds the CORS headers to a 404, but they all answer a browser's question about them.
+    if (preflight && !acceptsOrigin(answer, from) && !(missing && acceptsOrigin(preflight, from)))
+      return {
+        ok: false,
+        text: `A browser would block ${client.id}: the backend at ${url} does not accept calls from ${from}`,
+        detail: `Run "joinends connect". If CORS_ORIGINS is set in the backend's .env, add ${from} there too.`,
+      };
+    if (!missing && !/"status"\s*:\s*"ok"/.test(body))
+      return { ok: false, text: `${client.id} calls ${target}, but the answer does not come from the backend` };
+    const blocked = preflight && jsonBlocked(preflight, from);
+    return blocked
+      ? {
+          ok: false,
+          text: `${client.id} can read from ${url}, but a browser would block JSON it sends: ${blocked.reason}`,
+          detail: blocked.fix,
+        }
+      : good;
   } catch (error) {
     const cause = (error as Error & { cause?: { code?: string } }).cause?.code ?? (error as Error).message;
     return { ok: false, text: `${client.id} got no answer from ${target}`, detail: cause };

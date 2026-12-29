@@ -32,7 +32,7 @@ export async function findLinks(ctx: PlanContext, registry: Registry): Promise<L
   const apis = await Promise.all(
     apps.flatMap((app) => {
       const { asApi } = registry.adapter(app.framework);
-      return asApi && app.role === 'api'
+      return asApi && (app.role === 'api' || app.role === 'fullstack')
         ? [asApi.baseUrl(appContext(ctx, app)).then((url) => ({ app, url, place: localPlace(url) }))]
         : [];
     }),
@@ -44,6 +44,8 @@ export async function findLinks(ctx: PlanContext, registry: Registry): Promise<L
     if (!asClient || apis.length === 0) continue;
     const address = await asClient.address(appContext(ctx, client));
     if (!address) {
+      // An app with its own pages does not need another frontend, so that is not a mistake.
+      if (!apis.some((a) => a.app.role === 'api')) continue;
       links.push({ client, status: 'skipped', reason: 'is not connected to a backend. "joinends connect" does that.' });
       continue;
     }
@@ -62,9 +64,12 @@ export async function findLinks(ctx: PlanContext, registry: Registry): Promise<L
       continue;
     }
     const samePort = apis.find((a) => place && a.place?.port === place.port);
-    if (samePort && samePort.place?.path === place?.path) {
+    // The usual path is the one for a separate API. An app with its own pages may answer on any.
+    if (samePort && (samePort.app.role === 'fullstack' || samePort.place?.path === place?.path)) {
       const old = example === undefined ? null : localPlace(example);
-      const stale = old && !apis.some((a) => a.place?.port === old.port && a.place.path === old.path);
+      const stale =
+        old &&
+        !apis.some((a) => a.place?.port === old.port && (a.app.role === 'fullstack' || a.place.path === old.path));
       links.push({
         client,
         status: 'ok',

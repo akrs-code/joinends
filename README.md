@@ -113,6 +113,8 @@ For more than one frontend or backend, name each app: `joinends init shop --app 
 joinends generate resource orders total:number status:string note:text:optional
 ```
 
+The new routes have no login. Protect them before you put the app online.
+
 This writes the model, the validation, the code that reads and saves, and a test. Without fields you get the same files to fill in yourself. `generate model` takes fields too.
 
 - Types: `string` (up to 255 characters), `text`, `integer`, `number`, `boolean`, `date` and `datetime`. Fields are required unless you add `:optional`.
@@ -208,7 +210,7 @@ Ports and addresses drift apart as a project changes. `joinends verify` finds th
 
 - It compares the address each frontend calls, from its `.env` files or its code, with the port and path of the backend, and names the file to change.
 - It starts every app and shows the last messages of one that crashes, answers with an error or uses another port, and the keys its `.env` lacks.
-- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer.
+- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer, or block JSON the frontend sends. It only asks for permission to send, so nothing is saved.
 
 It stops the apps afterwards and ends with exit code 1 when it finds a problem, so you can use it in scripts, with `--json` if you like. It does not open a browser. Databases your apps need must be running. `--dry-run` only compares the addresses, and `--timeout <seconds>` changes how long an app may take to start (180).
 
@@ -222,7 +224,7 @@ It warns you when an app uses a framework version joinends is not tested with, o
 
 ## What it does with your files
 
-- It adds keys to `.env.example` and never touches `.env`. Existing keys are kept and reported. The one exception is `init`, where a chosen database replaces the framework's default database keys; the change is printed.
+- It adds keys to `.env.example` and never touches `.env`. Existing keys are kept and reported. The one exception is `init`, where a chosen database replaces the framework's default database keys; the change is printed. `add` also makes sure git ignores `.env`.
 - It does not overwrite your files. Running the same command twice changes nothing.
 - It changes nothing outside your project, also when a link in the project leads there.
 - If it cannot edit a file safely, it leaves the file alone and prints the step to do by hand.
