@@ -524,7 +524,7 @@ export async function init(ui: Ui, nameArg: string | undefined, opts: InitOption
   const old = await Journal.open(root);
   const empty = await isEmptyOrMissing(root);
   if (old && empty)
-    await old.discard(); // The folder was deleted by hand, so there is nothing left to undo.
+    await Journal.forget(root); // The folder was deleted by hand, so there is nothing left to undo.
   else if (old && old.data.status !== 'done' && old.data.entries.length > 0) {
     throw new UserError(
       `An earlier "joinends init" in ${root} did not finish.`,

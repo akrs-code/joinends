@@ -57,3 +57,51 @@ describe('running a command again', () => {
     expect(await rollback()).toBe('half');
   });
 });
+
+describe('the undo data of the command before', () => {
+  const start = (command: string, onFailure: 'keep' | 'rollback', ...operations: Operation[]) =>
+    runPlan(new Ui({ yes: true, onFailure }), {
+      root,
+      command,
+      groups: [{ id: 'g', title: 'g', plan: async () => operations }],
+    });
+  const node = (code: string, touches: string[] = []): Operation => ({
+    kind: 'run',
+    bin: process.execPath,
+    args: ['-e', code],
+    cwd: root,
+    touches,
+  });
+
+  it('stays when a command has nothing to do', async () => {
+    await run('add x', 'first');
+    await start('add y', 'keep');
+    expect(await rollback()).toBe('original');
+  });
+  it('stays when a program ran but changed nothing', async () => {
+    await run('add x', 'first');
+    await start('add y', 'keep', node('', [root]));
+    expect(await rollback()).toBe('original');
+  });
+  it('stays when a command fails before it changes anything', async () => {
+    await run('add x', 'first');
+    await expect(start('add y', 'keep', node('process.exit(1)', [root]))).rejects.toThrow('exit code 1');
+    expect(await rollback()).toBe('original');
+  });
+  it('stays when a failed command is undone', async () => {
+    await run('add x', 'first');
+    const write: Operation = { kind: 'write', path: join(root, 'b'), content: 'b', ifExists: 'fail' };
+    await expect(start('add y', 'rollback', write, node('process.exit(1)'))).rejects.toThrow('exit code 1');
+    expect(await rollback()).toBe('original');
+  });
+  it('stays when a command was killed before it changed anything', async () => {
+    await run('add x', 'first');
+    await Journal.start(root, 'add y');
+    expect(await rollback()).toBe('original');
+  });
+  it('goes once a command only made an empty folder', async () => {
+    await run('add x', 'first');
+    await start('add y', 'keep', node(`require('fs').mkdirSync('new')`, [join(root, 'new')]));
+    expect(await rollback()).toBe('first');
+  });
+});

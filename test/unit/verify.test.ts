@@ -201,7 +201,40 @@ describe('the call', () => {
         problem === null ? { ok: true } : { ok: false, text: expect.stringContaining(problem) },
       );
     // It never sends a real POST.
-    expect(asked).toEqual(cases.map(() => ['OPTIONS', 'http://localhost:5173', 'POST', 'content-type']));
+    expect(asked.filter((a) => (a as string[])[2] === 'POST')).toEqual(
+      cases.map(() => ['OPTIONS', 'http://localhost:5173', 'POST', 'content-type']),
+    );
+    expect(asked.every((a) => (a as string[])[0] === 'OPTIONS')).toBe(true);
+  });
+  it('warns when a browser would block edits or deletes', async () => {
+    /** Says which methods it allows, or refuses to answer about the others as some backends do. */
+    const allowing = (methods: string, refuses = false) =>
+      serve((q, r) => {
+        if (q.method === 'GET') return void r.writeHead(200, allow).end('{"status":"ok"}');
+        const asked = String(q.headers['access-control-request-method']);
+        const no = refuses && !methods.includes(asked);
+        r.writeHead(no ? 400 : 204, { ...allow, 'access-control-allow-methods': methods }).end();
+      });
+    const cases: [string, string | null][] = [
+      ['GET, POST, PUT, PATCH, DELETE', null],
+      ['*', null],
+      // Backends use PUT or PATCH for edits, seldom both.
+      ['get,post,put,delete', null],
+      ['GET,POST,PATCH,DELETE', null],
+      ['GET,POST', 'PUT, PATCH and DELETE'],
+      ['GET,POST,PUT', 'DELETE'],
+      ['GET,POST,DELETE', 'PUT and PATCH'],
+    ];
+    for (const [methods, blocked] of cases) {
+      const outcome = await checkCall(client, await allowing(methods));
+      expect(outcome.ok).toBe(true);
+      if (blocked === null) expect(outcome).not.toHaveProperty('warning');
+      else expect(outcome).toMatchObject({ warning: expect.stringContaining(`would block ${blocked} `) });
+    }
+    expect(await checkCall(client, await allowing('GET,POST', true))).toMatchObject({
+      ok: true,
+      warning: expect.stringContaining('PUT, PATCH and DELETE'),
+    });
   });
   it('asks nothing about calls to the frontend itself', async () => {
     const methods: unknown[] = [];

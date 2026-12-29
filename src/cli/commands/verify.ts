@@ -16,7 +16,8 @@ const PAGE = '/connection-check';
 const KEPT_LINES = 500;
 const SHOWN_LINES = 15;
 
-type Outcome = { ok: true; text: string; detail?: string } | { ok: false; text: string; detail?: string };
+type Outcome =
+  { ok: true; text: string; detail?: string; warning?: string } | { ok: false; text: string; detail?: string };
 
 /** Waits until an app answers. Nuxt answers 503 while it still builds, so that does not count. */
 async function firstAnswer(url: string, deadline: number, over: AbortSignal): Promise<number | null> {
@@ -125,6 +126,18 @@ function jsonBlocked(preflight: Response, from: string): { reason: string; fix: 
       };
 }
 
+/** The methods a browser would not use after these answers to its OPTIONS requests. */
+function blockedMethods(preflights: Map<string, Response>, from: string): string[] {
+  const blocked = [...preflights].flatMap(([method, answer]) => {
+    const allowed = (answer.headers.get('access-control-allow-methods') ?? '').split(',').map((m) => m.trim());
+    return answer.ok && acceptsOrigin(answer, from) && allowed.some((m) => m === '*' || m.toUpperCase() === method)
+      ? []
+      : [method];
+  });
+  // Edits use PUT or PATCH, depending on the framework, so one of the two is enough.
+  return blocked.includes('PUT') && blocked.includes('PATCH') ? blocked : blocked.filter((m) => m === 'DELETE');
+}
+
 const acceptsOrigin = (r: Response, from: string): boolean =>
   ['*', from].includes(r.headers.get('access-control-allow-origin') ?? '');
 
@@ -154,14 +167,16 @@ export async function checkCall(client: App, url: string): Promise<Outcome> {
     // A browser asks nothing about calls to the page's own address.
     if (sameOrigin && missing) return good;
     // What a browser asks before it sends JSON. Only the question is sent, so nothing is saved.
-    const preflight = sameOrigin
-      ? null
-      : await request({
-          method: 'OPTIONS',
-          redirect: 'manual', // a browser does not follow one here
-          headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
-        });
-    await preflight?.body?.cancel();
+    const ask = async (method: string): Promise<Response> => {
+      const reply = await request({
+        method: 'OPTIONS',
+        redirect: 'manual', // a browser does not follow one here
+        headers: { 'Access-Control-Request-Method': method, 'Access-Control-Request-Headers': 'content-type' },
+      });
+      await reply.body?.cancel();
+      return reply;
+    };
+    const preflight = sameOrigin ? null : await ask('POST');
 
     // Not every framework adds the CORS headers to a 404, but they all answer a browser's question about them.
     if (preflight && !acceptsOrigin(answer, from) && !(missing && acceptsOrigin(preflight, from)))
@@ -173,13 +188,23 @@ export async function checkCall(client: App, url: string): Promise<Outcome> {
     if (!missing && !/"status"\s*:\s*"ok"/.test(body))
       return { ok: false, text: `${client.id} calls ${target}, but the answer does not come from the backend` };
     const blocked = preflight && jsonBlocked(preflight, from);
-    return blocked
-      ? {
-          ok: false,
-          text: `${client.id} can read from ${url}, but a browser would block JSON it sends: ${blocked.reason}`,
-          detail: blocked.fix,
-        }
-      : good;
+    if (blocked)
+      return {
+        ok: false,
+        text: `${client.id} can read from ${url}, but a browser would block JSON it sends: ${blocked.reason}`,
+        detail: blocked.fix,
+      };
+    if (!preflight) return good;
+    const others = new Map<string, Response>();
+    for (const method of ['PUT', 'PATCH', 'DELETE']) others.set(method, await ask(method));
+    const refused = blockedMethods(others, from);
+    // Only a warning, because not every backend has edits and deletes.
+    return refused.length === 0
+      ? good
+      : {
+          ...good,
+          warning: `A browser would block ${new Intl.ListFormat('en-GB').format(refused)} calls from ${client.id} to ${url}. If it edits or deletes something there, allow them in the CORS setup of the backend.`,
+        };
   } catch (error) {
     const cause = (error as Error & { cause?: { code?: string } }).cause?.code ?? (error as Error).message;
     return { ok: false, text: `${client.id} got no answer from ${target}`, detail: cause };
@@ -244,7 +269,11 @@ export async function verify(ui: Ui, opts: { timeout: number }): Promise<void> {
       l.status === 'ok' ? up.has(l.client.id) && up.has(l.api.id) : l.status === 'proxied' && up.has(l.client.id),
     );
     if (calls.length > 0) ui.group('Calling the backend as a browser would');
-    for (const link of calls) report(await checkCall(link.client, link.url));
+    for (const link of calls) {
+      const outcome = await checkCall(link.client, link.url);
+      report(outcome);
+      if (outcome.ok && outcome.warning) notes.push({ level: 'warn', text: outcome.warning });
+    }
   };
   const result = await withServers(
     apps,

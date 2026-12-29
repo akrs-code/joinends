@@ -167,6 +167,58 @@ describe('executor and undo', () => {
     });
   });
 
+  describe('with a dist or vendor folder in a folder it made', () => {
+    const make = `const fs=require('fs');for(const d of ['app/vendor/lib','app/node_modules/x'])fs.mkdirSync(d,{recursive:true});fs.writeFileSync('app/vendor/lib/a','1');fs.writeFileSync('app/node_modules/x/i','1');`;
+    const finished = async (...groups: OperationGroup[]) => {
+      const journal = await Journal.start(root, 'init');
+      await executor().run([group('a', node(make, [join(root, 'app')])), ...groups], journal);
+      await journal.setStatus('done');
+      return (await Journal.open(root)) as Journal;
+    };
+    const put = async (name: string) => {
+      await mkdir(join(root, name, '..'), { recursive: true });
+      await writeFile(join(root, name), 'mine');
+    };
+
+    it('removes packages nobody changed, also when a later step added more', async () => {
+      const more = node(`require('fs').writeFileSync('app/vendor/lib/b','2')`, []);
+      const report = await (await finished(group('b', more))).undo();
+      expect(await readdir(base)).toEqual(['state']);
+      expect(report.leftAlone).toEqual([]);
+    });
+    it('keeps and names one the user made', async () => {
+      const journal = await finished();
+      await put('app/dist/page.html');
+      const report = await journal.undo();
+      expect(await file('app/dist/page.html')).toBe('mine');
+      expect(report.leftAlone).toEqual([join(root, 'app', 'dist')]);
+    });
+    it('keeps a file the user added or changed between packages', async () => {
+      for (const name of ['app/vendor/mine', 'app/vendor/lib/a']) {
+        await rm(root, { recursive: true, force: true });
+        const journal = await finished();
+        await put(name);
+        const report = await journal.undo();
+        expect(await file(name)).toBe('mine');
+        expect(report.leftAlone).toEqual([join(root, 'app', 'vendor')]);
+      }
+    });
+    it('keeps a file the user added between a failed try and the next one', async () => {
+      const journal = await finished();
+      await put('app/vendor/mine');
+      await journal.setStatus('running');
+      await journal.setStatus('done');
+      await journal.undo();
+      expect(await file('app/vendor/mine')).toBe('mine');
+    });
+    it('does not keep an empty one', async () => {
+      const journal = await finished();
+      await mkdir(join(root, 'app', 'dist'));
+      await journal.undo();
+      expect(await readdir(base)).toEqual(['state']);
+    });
+  });
+
   it('undoes only the failed group, then finishes without repeating completed ones', async () => {
     const journal = await Journal.start(root, 'test');
     const first = group('first', node(`require('fs').appendFileSync('count','x')`, [join(root, 'count')]));
