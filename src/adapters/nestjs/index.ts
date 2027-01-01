@@ -22,7 +22,7 @@ export function enableCors(source: string, origins: string[]): PatchResult {
   const extended = addOrigins(source, origins);
   if (extended !== null)
     return extended === source ? { status: 'already-applied' } : { status: 'changed', content: extended };
-  const setup = `enableCors({ origin: (process.env.CORS_ORIGINS ?? '${origins.join(',')}').split(',') });`;
+  const setup = `enableCors({ origin: (process.env.CORS_ORIGINS ?? '${origins.join(',')}').split(',').map((o) => o.trim()) });`;
   const manualStep = `Allow the frontend to call this app. In your bootstrap function, use:\napp.${setup}`;
   if (/enableCors|\bcors\s*:/.test(source))
     return { status: 'cannot-apply', reason: 'CORS is already set up there', manualStep };

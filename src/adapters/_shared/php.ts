@@ -60,3 +60,10 @@ export async function addComposerPackages(ctx: AppContext, req: PackageRequest):
 export async function phpDependencies(ctx: AppContext): Promise<{ installed: boolean; install: string }> {
   return { installed: await ctx.exists(join(ctx.appDir, 'vendor', 'autoload.php')), install: 'composer install' };
 }
+
+/** Names a class cannot have, in lower case because PHP ignores capitals. */
+export const PHP_WORDS = new Set(
+  'abstract and array as break callable case catch class clone const continue declare default die do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends false final finally float fn for foreach function global goto if implements include instanceof insteadof int interface isset iterable list match mixed namespace never new null object or parent print private protected public readonly require return self static string switch throw trait true try unset use var void while xor yield bool'.split(
+    ' ',
+  ),
+);

@@ -4,11 +4,13 @@ import { importExtension } from '../../adapters/_shared/js.js';
 import { environmentValue } from '../../adapters/angular/index.js';
 import { configFile } from '../../adapters/django/index.js';
 import { layoutOf } from '../../adapters/fastapi/index.js';
+import { srcPrefix } from '../../adapters/nextjs/index.js';
 import { DOTENV } from '../../adapters/rails/index.js';
 import { PROPERTIES } from '../../adapters/spring/index.js';
 import type { AppContext } from '../../core/contracts/adapter.js';
 import type { Operation, PatchResult } from '../../core/contracts/operations.js';
 import type { RecipeInput } from '../../core/contracts/recipe.js';
+import { fixedFile } from '../../core/patch/fixed-file.js';
 import { addProperties } from '../../core/patch/properties.js';
 import { renderTemplate } from '../../core/template.js';
 import {
@@ -42,6 +44,13 @@ const change = (ctx: AppContext, file: string, label: string, apply: (current: s
   apply,
 });
 const REPORT = 'report errors to Sentry';
+/** For files that the framework looks for by name, so your own code may be in them. */
+const inFixedFile = async (ctx: AppContext, template: string, file: string, how: string): Promise<Operation> =>
+  fixedFile(ctx, file, await renderTemplate(`sentry/${template}.ejs`, {}), {
+    label: REPORT,
+    has: '@sentry/',
+    step: `Errors there are not reported until you add this to your own code${how}:`,
+  });
 /** The first of these files that exists. A new project gets the first one. */
 async function pick(ctx: AppContext, files: string[]): Promise<string> {
   for (const file of files) if (await ctx.exists(join(ctx.appDir, ...file.split('/')))) return file;
@@ -58,12 +67,7 @@ export const sentry: RecipeInput = {
       id: 'nextjs-sentry',
       target: { ecosystem: 'js', frameworks: ['nextjs'] },
       packages: { runtime: ['@sentry/nextjs@^11'], allowBuilds: ['@sentry/cli'] },
-      files: [
-        { template: 'sentry/next-client.ts.ejs', to: 'src/instrumentation-client.ts' },
-        { template: 'sentry/next-instrumentation.ts.ejs', to: 'src/instrumentation.ts' },
-        { template: 'sentry/next-server.ts.ejs', to: 'src/sentry.server.config.ts' },
-        { template: 'sentry/next-error.tsx.ejs', to: 'src/app/global-error.tsx' },
-      ],
+      files: [{ template: 'sentry/next-server.ts.ejs', to: 'src/sentry.server.config.ts' }],
       env: [{ ...dsn, exposure: 'client' }],
       nextSteps: [copy('NEXT_PUBLIC_SENTRY_DSN'), sourceMaps('javascript/guides/nextjs')],
       docsUrl: `${GUIDES}/javascript/guides/nextjs/manual-setup/`,
@@ -220,6 +224,15 @@ export const sentry: RecipeInput = {
   ],
   hooks: {
     'nextjs-sentry': async (ctx) => [
+      ...(await Promise.all(
+        (
+          [
+            ['next-client.ts', 'instrumentation-client.ts', ''],
+            ['next-instrumentation.ts', 'instrumentation.ts', ', with the import inside your own register()'],
+            ['next-error.tsx', 'app/global-error.tsx', ', where only captureException matters'],
+          ] as const
+        ).map(async ([template, file, how]) => inFixedFile(ctx, template, `${await srcPrefix(ctx)}${file}`, how)),
+      )),
       change(ctx, await pick(ctx, ['next.config.ts', 'next.config.mjs', 'next.config.js']), 'add Sentry', nextConfig),
     ],
     'react-sentry': async (ctx) => [
@@ -244,19 +257,18 @@ export const sentry: RecipeInput = {
     // but SvelteKit refuses to build that file with adapter-auto, which new projects have.
     'sveltekit-sentry': async (ctx) => [
       change(ctx, await pick(ctx, ['vite.config.ts', 'vite.config.js']), 'add Sentry', svelteConfig),
-      ...(await Promise.all(
-        [
-          ['svelte-client', 'hooks.client.ts'],
-          ['svelte-server', 'hooks.server.ts'],
-        ].map(
-          async ([template, file]): Promise<Operation> => ({
-            kind: 'write',
-            path: join(ctx.appDir, 'src', file ?? ''),
-            content: await renderTemplate(`sentry/${template}.ts.ejs`, {}),
-            ifExists: 'skip',
-          }),
-        ),
-      )),
+      await inFixedFile(
+        ctx,
+        'svelte-client.ts',
+        'src/hooks.client.ts',
+        ' (your own handleError goes inside handleErrorWithSentry())',
+      ),
+      await inFixedFile(
+        ctx,
+        'svelte-server.ts',
+        'src/hooks.server.ts',
+        " (join your own handle with sequence() from '@sveltejs/kit/hooks', and put your own handleError inside handleErrorWithSentry())",
+      ),
     ],
     'expo-sentry': async (ctx) => [
       change(ctx, await pick(ctx, ['src/app/_layout.tsx', 'app/_layout.tsx']), REPORT, (s) =>

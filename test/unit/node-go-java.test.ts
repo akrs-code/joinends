@@ -92,7 +92,7 @@ describe('Express', () => {
     const next = once(app, (s) => expressOrigins(s, [web]));
     expect(next).toContain("import cors from 'cors';");
     expect(next).toContain(
-      `const server = express();\nserver.use(cors({ origin: (process.env.CORS_ORIGINS ?? '${web}').split(',') }));`,
+      `const server = express();\nserver.use(cors({ origin: (process.env.CORS_ORIGINS ?? '${web}').split(',').map((o) => o.trim()) }));`,
     );
     expect(content(expressOrigins(next, ['http://localhost:3002']))).toContain(`'${web},http://localhost:3002'`);
     expect(expressOrigins(app.replace('server.get', 'server.use(cors());\nserver.get'), [web]).status).toBe(

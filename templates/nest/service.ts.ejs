@@ -50,7 +50,8 @@ export class <%= many %>Service {
   }
 
   async findOne(id: number) {
-    const found = await this.items.findOneBy({ id });
+    // The database cannot hold a larger id, and would answer with an error.
+    const found = id > 0 && id <= 2_147_483_647 ? await this.items.findOneBy({ id }) : null;
     if (!found) throw new NotFoundException('<%= cls %> not found');
     return found;
   }

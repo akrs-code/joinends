@@ -45,7 +45,7 @@ export function allowOrigins(source: string, origins: string[]): PatchResult {
   }
   const code = `Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-    origins(*ENV.fetch("CORS_ORIGINS", "${origins.join(',')}").split(","))
+    origins(*ENV.fetch("CORS_ORIGINS", "${origins.join(',')}").split(",").map(&:strip))
     resource "*", headers: :any, methods: [ :get, :post, :put, :patch, :delete, :options, :head ]
   end
 end

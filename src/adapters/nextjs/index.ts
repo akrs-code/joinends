@@ -15,7 +15,7 @@ import {
 } from '../_shared/js.js';
 
 /** "src/" for apps that use it, "" for apps with app/ or pages/ at the top. */
-async function srcPrefix(ctx: AppContext): Promise<string> {
+export async function srcPrefix(ctx: AppContext): Promise<string> {
   if (await ctx.exists(join(ctx.appDir, 'src'))) return 'src/';
   const flat = (await ctx.exists(join(ctx.appDir, 'app'))) || (await ctx.exists(join(ctx.appDir, 'pages')));
   return flat ? '' : 'src/';

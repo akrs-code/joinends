@@ -210,7 +210,7 @@ Ports and addresses drift apart as a project changes. `joinends verify` finds th
 
 - It compares the address each frontend calls, from its `.env` files or its code, with the port and path of the backend, and names the file to change.
 - It starts every app and shows the last messages of one that crashes, answers with an error or uses another port, and the keys its `.env` lacks.
-- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer, or block JSON the frontend sends. It only asks for permission to send, so nothing is saved.
+- It calls the backend with the frontend's address as the sender, and fails when CORS would make a browser block the answer, or block JSON the frontend sends. It warns when a browser would block edits or deletes. It only asks for permission to send, so nothing is saved.
 
 It stops the apps afterwards and ends with exit code 1 when it finds a problem, so you can use it in scripts, with `--json` if you like. It does not open a browser. Databases your apps need must be running. `--dry-run` only compares the addresses, and `--timeout <seconds>` changes how long an app may take to start (180).
 
@@ -228,7 +228,7 @@ It warns you when an app uses a framework version joinends is not tested with, o
 - It does not overwrite your files. Running the same command twice changes nothing.
 - It changes nothing outside your project, also when a link in the project leads there.
 - If it cannot edit a file safely, it leaves the file alone and prints the step to do by hand.
-- `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone. If a command failed and you ran it again, both tries are undone. If a command was stopped suddenly, such as by closing the terminal, joinends cannot tell its changes from yours, so it saves copies before it undoes them and prints where they are. Installed packages and database changes are not undone.
+- `rollback` restores changed files and removes files it created. Files you edited afterwards are left alone, and so is a whole `dist` or `vendor` folder that changed. If a command failed and you ran it again, both tries are undone. If a command was stopped suddenly, such as by closing the terminal, joinends cannot tell its changes from yours, so it saves copies before it undoes them and prints where they are. Installed packages and database changes are not undone.
 - Undo data is kept in `~/.joinends/state`, outside your project. Set `JOINENDS_STATE_DIR` to move it.
 
 ## Questions and contributing

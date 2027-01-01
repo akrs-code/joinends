@@ -12,14 +12,15 @@ router = APIRouter(prefix="/<%= route %>", tags=["<%= route %>"])
 
 
 def find_<%= name %>(session: SessionDep, <%= name %>_id: int) -> <%= cls %>:
-    <%= name %> = session.get(<%= cls %>, <%= name %>_id)
+    # The database cannot hold a larger id, and would answer with an error.
+    <%= name %> = session.get(<%= cls %>, <%= name %>_id) if 0 < <%= name %>_id < 2**31 else None
     if <%= name %> is None:
         raise HTTPException(404, "<%= cls %> not found")
     return <%= name %>
 
 
 @router.get("", response_model=list[<%= cls %>Output])
-def list_<%= table %>(session: SessionDep, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
+def list_<%= table %>(session: SessionDep, offset: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100):
     return session.scalars(select(<%= cls %>).order_by(<%= cls %>.id).offset(offset).limit(limit)).all()
 
 
@@ -80,7 +81,7 @@ def output(document) -> <%= cls %>Output:
 
 
 @router.get("")
-def list_<%= table %>(offset: int = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[<%= cls %>Output]:
+def list_<%= table %>(offset: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[<%= cls %>Output]:
     return [output(d) for d in <%= table %>.find().sort("_id").skip(offset).limit(limit)]
 
 

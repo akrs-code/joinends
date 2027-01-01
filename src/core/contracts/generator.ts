@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UsageError } from '../errors.js';
 import type { AppContext } from './adapter.js';
 import { FIELD_TYPES, type Field, NAME_FIELD } from './field.js';
 import type { Operation, PatchResult } from './operations.js';
@@ -21,6 +22,10 @@ export const GenerateRequestSchema = z.strictObject({
 });
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 export const fieldsOf = (req: GenerateRequest): readonly Field[] => (req.fields.length > 0 ? req.fields : [NAME_FIELD]);
+
+/** For names that would give the framework a file it cannot read. */
+export const refusedName = (name: string, why: string): UsageError =>
+  new UsageError(`"${name}" can't be the name here, because ${why}.`, 'Choose a more specific name.');
 
 /** A resource is two jobs. Native tools often do only the first. */
 export type Capability = 'files' | 'register';

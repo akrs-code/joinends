@@ -26,7 +26,7 @@ describe('allowing a frontend to call the backend', () => {
   it('NestJS: adds CORS once, and later adds a second frontend', () => {
     const once = content(enableCors(main, [web]));
     expect(once).toContain(
-      `  app.enableCors({ origin: (process.env.CORS_ORIGINS ?? '${web}').split(',') });\n  await app.listen`,
+      `  app.enableCors({ origin: (process.env.CORS_ORIGINS ?? '${web}').split(',').map((o) => o.trim()) });\n  await app.listen`,
     );
     expect(enableCors(once, [web]).status).toBe('already-applied');
     expect(content(enableCors(once, [admin]))).toContain(`'${web},${admin}'`);
@@ -37,7 +37,7 @@ describe('allowing a frontend to call the backend', () => {
   });
   it('Laravel: replaces only the open default', () => {
     const once = content(allowOrigins("'allowed_origins' => ['*'],", [web]));
-    expect(once).toBe(`'allowed_origins' => explode(',', env('CORS_ORIGINS', '${web}')),`);
+    expect(once).toBe(`'allowed_origins' => array_map('trim', explode(',', env('CORS_ORIGINS', '${web}'))),`);
     expect(allowOrigins(once, [web]).status).toBe('already-applied');
     expect(content(allowOrigins(once, [admin]))).toContain(`${web},${admin}`);
     expect(allowOrigins("'allowed_origins' => ['https://mine.example'],", [web]).status).toBe('cannot-apply');
