@@ -1,12 +1,13 @@
 import { join, posix } from 'node:path';
 import type { AppContext } from '../../core/contracts/adapter.js';
 import { refuseFields } from '../../core/contracts/field.js';
-import type { GenerateRequest, GeneratorStrategy } from '../../core/contracts/generator.js';
+import { type GenerateRequest, type GeneratorStrategy, refusedName } from '../../core/contracts/generator.js';
 import type { Operation } from '../../core/contracts/operations.js';
 import { UsageError } from '../../core/errors.js';
 import { insertAtAnchor } from '../../core/patch/anchor.js';
 import { renderTemplate } from '../../core/template.js';
 import { camel, pascal, plural, singular, snake } from '../_shared/names.js';
+import { PHP_WORDS } from '../_shared/php.js';
 import { fieldData } from './fields.js';
 
 export const ROUTE_ANCHOR = 'joinends:routes';
@@ -15,6 +16,10 @@ export const routeFile = (ctx: AppContext): string => (ctx.app.role === 'api' ? 
 /** Class names in Artisan's slash form, e.g. "App/Modules/Orders/Models/Order". */
 function classes(req: GenerateRequest, ctx: AppContext) {
   const one = pascal(singular(req.name));
+  if (req.kind === 'model' || req.kind === 'resource') {
+    if (PHP_WORDS.has(one.toLowerCase())) throw refusedName(one, 'PHP keeps that word for itself');
+    if (['Controller', 'Model'].includes(one)) throw refusedName(one, 'Laravel has a class with that name');
+  }
   const module = pascal(plural(req.feature ?? req.name));
   const root = ctx.app.structure === 'modular' ? `App/Modules/${module}` : 'App';
   return {

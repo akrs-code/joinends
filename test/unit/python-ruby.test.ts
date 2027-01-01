@@ -120,6 +120,7 @@ describe('FastAPI', () => {
   it('allows a frontend once, and later a second one', () => {
     const once = content(fastapiOrigins(main, [web]));
     expect(once).toMatch(/app = FastAPI\(.*\)\napp\.add_middleware\(\n {4}CORSMiddleware/);
+    expect(once).toContain('[o.strip() for o in os.environ.get("CORS_ORIGINS", ');
     expect(fastapiOrigins(once, [web]).status).toBe('already-applied');
     expect(content(fastapiOrigins(once, [admin]))).toContain(`${web},${admin}`);
   });
@@ -135,6 +136,7 @@ describe('Rails', () => {
   it('allows a frontend in a file that has only comments', () => {
     const once = content(railsOrigins('# Be sure to restart\n# origins "example.com"\n', [web]));
     expect(once).toContain(`"${web}"`);
+    expect(once).toContain('.split(",").map(&:strip)');
     expect(railsOrigins(once, [web]).status).toBe('already-applied');
     expect(content(railsOrigins(once, [admin]))).toContain(`${web},${admin}`);
     expect(railsOrigins('use Rack::Cors\n', [web]).status).toBe('cannot-apply');

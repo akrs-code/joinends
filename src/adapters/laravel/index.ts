@@ -28,7 +28,7 @@ export function allowOrigins(source: string, origins: string[]): PatchResult {
   const extended = addOrigins(source, origins);
   if (extended !== null)
     return extended === source ? { status: 'already-applied' } : { status: 'changed', content: extended };
-  const value = `'allowed_origins' => explode(',', env('CORS_ORIGINS', '${origins.join(',')}')),`;
+  const value = `'allowed_origins' => array_map('trim', explode(',', env('CORS_ORIGINS', '${origins.join(',')}'))),`;
   if (!source.includes("'allowed_origins' => ['*'],")) {
     return {
       status: 'cannot-apply',

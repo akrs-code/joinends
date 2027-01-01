@@ -124,6 +124,7 @@ async function recover(ui: Ui, plan: RunPlan, journal: Journal, error: unknown):
     await undoUnfinished(ui, plan, journal);
     return true;
   }
+  if (await journal.dropIfUnchanged()) return false;
   ui.line(
     plan.request === undefined
       ? '\nThe changes so far were kept. Run the same command again to continue, or "joinends rollback" to undo them.'

@@ -48,7 +48,7 @@ export const mainOf = async (ctx: AppContext): Promise<string> => (await findMai
 export function allowOrigins(source: string, origins: string[]): PatchResult {
   const extended = addOrigins(source, origins);
   if (extended !== null) return edited(source, extended);
-  const setup = `cors({ origin: (process.env.CORS_ORIGINS ?? '${origins.join(',')}').split(',') })`;
+  const setup = `cors({ origin: (process.env.CORS_ORIGINS ?? '${origins.join(',')}').split(',').map((o) => o.trim()) })`;
   const manualStep = `Allow the frontend to call this app:\napp.use(${setup});`;
   if (/\bcors\(/.test(source)) return { status: 'cannot-apply', reason: 'CORS is already set up there', manualStep };
   const created = CREATED.exec(source);

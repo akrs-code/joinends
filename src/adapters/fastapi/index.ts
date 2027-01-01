@@ -50,7 +50,7 @@ export function allowOrigins(source: string, origins: string[]): PatchResult {
   if (!created)
     return { status: 'cannot-apply', reason: 'the line that creates the FastAPI app was not found', manualStep };
   const loads = source.includes('load_dotenv(') ? '' : 'load_dotenv()\n\n';
-  const middleware = `${created[1]}.add_middleware(\n    CORSMiddleware,\n    allow_origins=os.environ.get("CORS_ORIGINS", "${origins.join(',')}").split(","),\n    allow_methods=["*"],\n    allow_headers=["*"],\n)\n`;
+  const middleware = `${created[1]}.add_middleware(\n    CORSMiddleware,\n    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "${origins.join(',')}").split(",")],\n    allow_methods=["*"],\n    allow_headers=["*"],\n)\n`;
   let next = source.replace(created[0], () => `${loads}${created[0]}${middleware}`);
   if (loads) next = addImport(next, 'dotenv', 'load_dotenv');
   next = addImport(addImport(next, 'fastapi.middleware.cors', 'CORSMiddleware'), 'os');

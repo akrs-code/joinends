@@ -2,6 +2,26 @@
 
 While the version starts with 0, commands and files may still change between releases.
 
+## 0.10.1
+
+Rollback and checks:
+
+- A command that changes nothing, or fails before it changes anything, no longer throws away the undo data of the command before it.
+- Undoing `init` keeps a `dist` or `vendor` folder that changed afterwards, and names it. The whole folder stays, because joinends cannot tell which files in it are yours. Before, your files there were deleted.
+- `joinends verify` warns when a browser would block edits (PUT and PATCH) or deletes. Before, it only checked whether the frontend can send JSON with POST.
+
+Generated code:
+
+- `joinends generate` refuses names that break the app, such as `class` or `import` in FastAPI and `class` or `string` in Laravel. Before, the files it wrote could not run.
+- `CORS_ORIGINS` may have spaces after the commas in new Express, NestJS, FastAPI, Rails, Laravel and Go projects. Before, only the first address worked then.
+- New FastAPI lists no longer return every row for `limit=-1`. A page number or id that is too large gets a clear answer instead of an error 500.
+- New NestJS resources with PostgreSQL answer 404 to an id that is too large. Before, it was an error 500.
+
+Monorepos and Sentry:
+
+- New Turborepo projects also keep the builds of Nuxt and SvelteKit apps. Before, a build from the cache left out their files.
+- `joinends add sentry` says what to add by hand when a SvelteKit hooks file, or a Next.js instrumentation or global error file, already has your own code. Before, it said that errors are reported when they were not.
+
 ## 0.10.0
 
 Checks:

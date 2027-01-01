@@ -1,14 +1,14 @@
 import { join, posix } from 'node:path';
 import type { AppContext } from '../../core/contracts/adapter.js';
 import { refuseFields } from '../../core/contracts/field.js';
-import { fieldsOf, type GenerateRequest, type GeneratorStrategy } from '../../core/contracts/generator.js';
+import { fieldsOf, type GenerateRequest, type GeneratorStrategy, refusedName } from '../../core/contracts/generator.js';
 import type { Operation } from '../../core/contracts/operations.js';
 import { UsageError } from '../../core/errors.js';
 import { insertAtAnchor } from '../../core/patch/anchor.js';
 import { addImport } from '../../core/patch/python.js';
 import { renderTemplate } from '../../core/template.js';
 import { kebab, pascal, plural, singular, snake } from '../_shared/names.js';
-import { addUvPackages } from '../_shared/python.js';
+import { addUvPackages, PYTHON_WORDS } from '../_shared/python.js';
 import { fieldData } from './fields.js';
 import { type FastApiLayout, layoutOf, ROUTE_ANCHOR } from './index.js';
 
@@ -19,6 +19,9 @@ const storage = (ctx: AppContext): 'sql' | 'mongo' | 'none' => {
   return db ? (db.options['orm'] === 'sqlalchemy' ? 'sql' : 'mongo') : 'none';
 };
 
+/** Names that the code of a resource uses itself. */
+const TAKEN = new Set(['annotated', 'field', 'http_exception', 'query', 'session', 'value']);
+
 /** Files and import paths. By default one folder per kind of code; with modules, one folder per feature. */
 function places(req: GenerateRequest, ctx: AppContext, layout: FastApiLayout) {
   const name = snake(req.kind === 'resource' || req.kind === 'model' ? singular(req.name) : req.name);
@@ -28,6 +31,9 @@ function places(req: GenerateRequest, ctx: AppContext, layout: FastApiLayout) {
     req.feature ??
       (req.kind === 'controller' || req.kind === 'service' || req.kind === 'module' ? req.name : plural(req.name)),
   );
+  for (const word of [name, ...(modular ? [feature] : [])])
+    if (PYTHON_WORDS.has(word)) throw refusedName(word, 'Python uses that word itself');
+  if (req.kind === 'resource' && TAKEN.has(name)) throw refusedName(name, 'the generated code uses that name itself');
   const file = (part: Part): string =>
     modular ? posix.join(modules, feature, `${name}_${part}.py`) : `${layout.dir}${part}s/${name}.py`;
   return {

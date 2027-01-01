@@ -25,6 +25,13 @@ export function pythonRequirements(): RuntimeRequirement[] {
   ];
 }
 
+/** Words of the language, in the lower case that file and variable names have. */
+export const PYTHON_WORDS = new Set(
+  'and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield'.split(
+    ' ',
+  ),
+);
+
 /** "Django[argon2]>=6,<7" -> "django" */
 const bareName = (spec: string): string =>
   (/^[A-Za-z0-9._-]+/.exec(spec)?.[0] ?? spec).toLowerCase().replaceAll('_', '-');

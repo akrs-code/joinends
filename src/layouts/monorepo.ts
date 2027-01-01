@@ -58,7 +58,12 @@ export function workspaceFiles(ctx: PlanContext, managerVersion: string | null):
                 build: {
                   dependsOn: ['^build'],
                   inputs: ['$TURBO_DEFAULT$', '.env*'],
-                  outputs: ['.next/**', '!.next/cache/**', '!.next/dev/**', 'dist/**'],
+                  // Next.js, Nuxt, SvelteKit, and everything else.
+                  outputs: [
+                    ...['.next/**', '!.next/cache/**', '!.next/dev/**'],
+                    ...['.nuxt/**', '.output/**', '.svelte-kit/**'],
+                    ...['build/**', 'dist/**'],
+                  ],
                 },
                 lint: { dependsOn: ['^lint'] },
                 test: {},

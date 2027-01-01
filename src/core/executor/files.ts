@@ -85,6 +85,32 @@ export async function gitFolders(path: string): Promise<string[]> {
   return (await Promise.all(folders.map((e) => gitFolders(join(path, e.name))))).flat();
 }
 
+/**
+ * Every dist and vendor folder in or at a path, with a hash of the names, sizes and times in it. These two can
+ * hold files of the user, unlike the other heavy ones. Reading what is in thousands of packages would be slow.
+ */
+export async function mixedFolders(path: string): Promise<Record<string, string>> {
+  if ((await pathType(path)) !== 'dir') return {};
+  if (['dist', 'vendor'].includes(basename(path))) {
+    const seen: string[] = [];
+    const walk = async (dir: string): Promise<void> => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) await walk(full);
+        else {
+          const { size, mtimeMs } = await lstat(full);
+          seen.push(`${relative(path, full)}|${size}|${mtimeMs}`);
+        }
+      }
+    };
+    await walk(path);
+    return seen.length > 0 ? { [path]: hash(seen.sort().join('\n')) } : {};
+  }
+  if (HEAVY.has(basename(path))) return {};
+  const folders = (await readdir(path, { withFileTypes: true })).filter((e) => e.isDirectory());
+  return Object.assign({}, ...(await Promise.all(folders.map((e) => mixedFolders(join(path, e.name))))));
+}
+
 export async function isEmptyOrMissing(path: string): Promise<boolean> {
   const type = await pathType(path);
   return type === 'missing' || (type === 'dir' && (await readdir(path)).length === 0);
